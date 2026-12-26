@@ -55,22 +55,18 @@
             </div>
             <label class="fld"><span>Группа</span><input type="text" data-bind="student.group" placeholder="например, Ф3.305с9-1" autocomplete="off"></label>
             <label class="fld"><span>Специальность / направление</span><input type="text" data-bind="student.specialty" placeholder="например, 09.02.07 Информационные системы..." autocomplete="off"></label>
-            <p class="hint">Пол влияет на окончания в характеристике и аттестационном листе.</p>
+            <p class="hint">Пол влияет на окончания в аттестационном листе.</p>
           </div>
         </details>
 
         <details class="sec" open>
-          <summary><span class="num">02</span><span>Модуль (ПМ) и компетенции</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">02</span><span>Модуль (ПМ)</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="row2">
               <label class="fld"><span>Код модуля</span><input type="text" data-bind="module.code" placeholder="например, ПМ.01" autocomplete="off"></label>
               <label class="fld"><span>Название модуля</span><input type="text" data-bind="module.name" placeholder="любое направление" autocomplete="off"></label>
             </div>
-            <details class="sub">
-              <summary>Профессиональные компетенции (ПК) для аттестационного листа</summary>
-              <label class="fld"><span>Профессиональные компетенции (ПК) — одна строка на пункт</span><textarea data-bind="module.pk" rows="6" placeholder="ПК 1.1. ..."></textarea></label>
-              <p class="hint">Общие компетенции (ОК 1–9) зафиксированы постоянно. ПК и уровни усвоения всех компетенций настраиваются под любой модуль (например, ПМ.01, ПМ.02, ПМ.11).</p>
-            </details>
+            <p class="hint">Общие (ОК 1–9) и профессиональные (ПК 11.1–11.6) компетенции закреплены постоянно без редактирования текста. Уровни усвоения отмечаются кликом в аттестационном листе.</p>
           </div>
         </details>
 
@@ -156,26 +152,7 @@
         </details>
 
         <details class="sec">
-          <summary><span class="num">06</span><span>Рекомендации</span><span class="chev">⌄</span></summary>
-          <div class="sec-body">
-            <label class="fld"><span>Рекомендации руководителя практики</span><textarea data-bind="diary.recommendations" rows="5" placeholder="Оставьте пустым или введите текст рекомендаций"></textarea></label>
-            <label class="check"><input type="checkbox" data-bind="diary.recsHandwrite"><span>Как в образце — пустые строки, заполнять от руки</span></label>
-            <p class="hint">Отдельная страница «Рекомендации» есть на вкладках документов и печатается вместе с комплектом.</p>
-          </div>
-        </details>
-
-        <details class="sec">
-          <summary><span class="num">07</span><span>Характеристика</span><span class="chev">⌄</span></summary>
-          <div class="sec-body">
-            <label class="fld"><span>Освоенные навыки и виды работ</span><textarea data-bind="characteristic.skills" rows="4" placeholder="Например: В ходе практики освоил(а) ведение первичной документации, анализ данных..."></textarea></label>
-            <label class="fld"><span>Дополнительный абзац — необязательно</span><textarea data-bind="characteristic.extra" rows="3" placeholder="Например, участие в проектах или общественной работе"></textarea></label>
-            <label class="check"><input type="checkbox" data-bind="characteristic.hint"><span>Показывать пояснительную строку как в бланке</span></label>
-            <label class="check"><input type="checkbox" data-bind="characteristic.handwrite"><span>Как в образце — пустые строки, заполнять от руки</span></label>
-          </div>
-        </details>
-
-        <details class="sec">
-          <summary><span class="num">08</span><span>Экспорт и резервная копия</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">06</span><span>Экспорт и резервная копия</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="export-actions">
               <button id="btn-export-json" class="btn ghost" type="button">Скачать JSON</button>
@@ -202,8 +179,6 @@
           <button class="tab" data-doc="study-napr" type="button">Направление</button>
           <button class="tab" data-doc="study-att" type="button">Аттестационный лист</button>
           <button class="tab" data-doc="study-diary" type="button">Дневник</button>
-          <button class="tab" data-doc="study-char" type="button">Характеристика</button>
-          <button class="tab" data-doc="study-rec" type="button">Рекомендации</button>
         </div>
         <div class="tab-group">
           <span class="tab-group-label">Производственная практика</span>
@@ -211,8 +186,6 @@
           <button class="tab" data-doc="prod-contract" type="button">Договор</button>
           <button class="tab" data-doc="prod-att" type="button">Аттестационный лист</button>
           <button class="tab" data-doc="prod-diary" type="button">Дневник</button>
-          <button class="tab" data-doc="prod-char" type="button">Характеристика</button>
-          <button class="tab" data-doc="prod-rec" type="button">Рекомендации</button>
         </div>
       </div>
 
@@ -242,10 +215,10 @@
       </div>
       <div class="modal-body">
         <ol>
-          <li>Заполните данные слева (включая код и название профессионального модуля, например <code>ПМ.01</code>, и компетенции ОК/ПК) или нажмите на любое подсвеченное поле / ячейку таблицы прямо в документе.</li>
+          <li>Заполните данные слева (включая код и название профессионального модуля, например <code>ПМ.01</code>) или нажмите на любое подсвеченное поле / ячейку таблицы прямо в документе.</li>
           <li><b>Enter</b> сохраняет одиночное поле, <b>Escape</b> отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
-          <li>В аттестационном листе общие компетенции (ОК 1–9) закреплены постоянно; редактируются код и название модуля (<code>ПМ.__</code>), виды и качество работ, формулировки ПК, а уровни усвоения отмечаются кликом по ячейке.</li>
-          <li>В дневнике редактируются все строки инструктажа по технике безопасности, индивидуальных заданий, отметок о выполнении, табеля учёта (даты и часы) и ежедневных записей.</li>
+          <li>В аттестационном листе общие (ОК 1–9) и профессиональные (ПК 11.1–11.6) компетенции закреплены постоянно без редактирования; редактируются код и название модуля (<code>ПМ.__</code>), виды и качество работ, а уровни усвоения отмечаются кликом по ячейке.</li>
+          <li>В дневнике на титульном листе учебный год <code>2026 – 2027</code> и нумерация строк <code>1–17</code> в таблице индивидуальных заданий закреплены постоянно; редактируются инструктаж по технике безопасности, задания, отметки о выполнении, табель учёта (даты и часы) и ежедневные записи.</li>
           <li>Нажмите «Печать». Формат A4 и поля уже настроены. Подсветка и подсказки в печать не попадают.</li>
           <li>В разделе «Экспорт и резервная копия» можно сохранить данные в JSON, загрузить копию или скачать текущий документ в HTML.</li>
         </ol>

@@ -243,26 +243,6 @@ table.t th{font-weight:bold;text-align:center;font-size:9pt;line-height:1.15}
 .diary-table th:nth-child(2),.diary-table td:nth-child(2){width:61%}
 .diary-table th:last-child,.diary-table td:last-child{width:22%}
 
-/* ===== characteristic ===== */
-.char-title{text-align:center;font-weight:bold;font-size:14pt;letter-spacing:.03em;margin:0 0 7mm;line-height:1.25}
-.char-title.second{font-size:13pt;margin-top:11mm;margin-bottom:5mm}
-.char-hint{text-align:center;font-size:9pt;color:#333;margin:-4mm 0 6mm;line-height:1.25}
-.char p{text-indent:1.25cm;text-align:justify;margin:0 0 3.2mm;font-size:13pt;line-height:1.45;hyphens:auto;-webkit-hyphens:auto}
-.char-sign{margin-top:14mm;font-size:11pt}
-.char-sign.push{margin-top:auto;padding-top:8mm}
-.char-sign-row{display:flex;align-items:flex-end;gap:4mm;margin-top:7mm}
-.char-sign-row .sig{flex:0 0 62mm;border-bottom:.7pt solid #000;height:5.5mm}
-.char-sign-row .cap{font-size:8.2pt}
-.char-stamp{margin-top:9mm;font-size:10.5pt}
-.char-date{margin-top:12mm;font-size:10.5pt}
-.sig-top{border-bottom:.7pt solid #000;height:6mm}
-.sheet--char,.sheet--rec{display:flex;flex-direction:column}
-.sheet--rec .rec-sign{margin-top:auto}
-.rec-sign{display:flex;align-items:flex-end;gap:4mm;margin-top:10mm;font-size:11pt}
-.rec-sign .sig{flex:0 0 55mm;border-bottom:.7pt solid #000;height:5.5mm}
-.ruled{margin-top:2mm}
-.rl{height:8.6mm;border-bottom:.7pt solid #000}
-
 /* ===== blank-style helpers ===== */
 .fvalue--bare{border-bottom:none;padding:0;min-height:0;text-align:left}
 .finline{display:inline-block;border-bottom:.7pt solid #000;min-width:34mm;text-align:center;padding:0 2mm .7mm}
@@ -310,7 +290,6 @@ table.t th{font-weight:bold;text-align:center;font-size:9pt;line-height:1.15}
   html,body{background:#fff!important;margin:0!important;padding:0!important}
   #app,#toast,#backdrop{display:none!important}
   #print-root{display:block!important}
-  .char-edit-slot:empty,.rec-edit-empty:empty{display:none!important}
   .sheet{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always;height:297mm;min-height:297mm;overflow:hidden}
   .sheet:last-child{break-after:auto;page-break-after:auto}
 }
@@ -359,14 +338,4 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
 #doc-view.inline-edit td[data-level-group]{cursor:pointer;transition:background .12s}
 #doc-view.inline-edit td[data-level-group]:hover{background:rgba(31,95,139,.12)}
 #doc-view.inline-edit [data-edit-multiline="true"].is-editing{white-space:pre-wrap}
-#doc-view.inline-edit .char.is-editing{font-size:13pt;line-height:1.45;white-space:pre-wrap}
-#doc-view.inline-edit .char-edit-slot{display:block;min-height:8mm;padding:1mm 2mm;margin:0 0 3.2mm;text-indent:0;color:#5d7488;font-size:10.5pt;font-style:italic;line-height:1.35}
-#doc-view.inline-edit .char-edit-slot:empty::before{content:attr(data-placeholder)}
-#doc-view.inline-edit .char-edit-slot.is-editing{color:#000;font-style:normal;font-size:13pt;line-height:1.45;text-indent:1.25cm}
-#doc-view.inline-edit .rec-edit-empty{min-height:18mm;padding:2mm;color:#5d7488;font-size:10.5pt;font-style:italic}
-#doc-view.inline-edit .rec-edit-empty:empty::before{content:attr(data-placeholder)}
-#doc-view.inline-edit .rec-edit-empty.is-editing{color:#000;font-style:normal;font-size:13pt;line-height:1.45}
-.char-edit-slot:empty,.rec-edit-empty:empty{display:none}
-#doc-view.inline-edit .char-edit-slot:empty{display:block}
-#doc-view.inline-edit .rec-edit-empty:empty{display:block}
 @media(max-width:560px){.inline-edit-toggle{display:none}}

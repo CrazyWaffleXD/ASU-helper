@@ -251,26 +251,6 @@ table.t th{font-weight:bold;text-align:center;font-size:9pt;line-height:1.15}
 .diary-table th:nth-child(2),.diary-table td:nth-child(2){width:61%}
 .diary-table th:last-child,.diary-table td:last-child{width:22%}
 
-/* ===== characteristic ===== */
-.char-title{text-align:center;font-weight:bold;font-size:14pt;letter-spacing:.03em;margin:0 0 7mm;line-height:1.25}
-.char-title.second{font-size:13pt;margin-top:11mm;margin-bottom:5mm}
-.char-hint{text-align:center;font-size:9pt;color:#333;margin:-4mm 0 6mm;line-height:1.25}
-.char p{text-indent:1.25cm;text-align:justify;margin:0 0 3.2mm;font-size:13pt;line-height:1.45;hyphens:auto;-webkit-hyphens:auto}
-.char-sign{margin-top:14mm;font-size:11pt}
-.char-sign.push{margin-top:auto;padding-top:8mm}
-.char-sign-row{display:flex;align-items:flex-end;gap:4mm;margin-top:7mm}
-.char-sign-row .sig{flex:0 0 62mm;border-bottom:.7pt solid #000;height:5.5mm}
-.char-sign-row .cap{font-size:8.2pt}
-.char-stamp{margin-top:9mm;font-size:10.5pt}
-.char-date{margin-top:12mm;font-size:10.5pt}
-.sig-top{border-bottom:.7pt solid #000;height:6mm}
-.sheet--char,.sheet--rec{display:flex;flex-direction:column}
-.sheet--rec .rec-sign{margin-top:auto}
-.rec-sign{display:flex;align-items:flex-end;gap:4mm;margin-top:10mm;font-size:11pt}
-.rec-sign .sig{flex:0 0 55mm;border-bottom:.7pt solid #000;height:5.5mm}
-.ruled{margin-top:2mm}
-.rl{height:8.6mm;border-bottom:.7pt solid #000}
-
 /* ===== blank-style helpers ===== */
 .fvalue--bare{border-bottom:none;padding:0;min-height:0;text-align:left}
 .finline{display:inline-block;border-bottom:.7pt solid #000;min-width:34mm;text-align:center;padding:0 2mm .7mm}
@@ -318,7 +298,6 @@ table.t th{font-weight:bold;text-align:center;font-size:9pt;line-height:1.15}
   html,body{background:#fff!important;margin:0!important;padding:0!important}
   #app,#toast,#backdrop{display:none!important}
   #print-root{display:block!important}
-  .char-edit-slot:empty,.rec-edit-empty:empty{display:none!important}
   .sheet{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always;height:297mm;min-height:297mm;overflow:hidden}
   .sheet:last-child{break-after:auto;page-break-after:auto}
 }
@@ -367,16 +346,6 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
 #doc-view.inline-edit td[data-level-group]{cursor:pointer;transition:background .12s}
 #doc-view.inline-edit td[data-level-group]:hover{background:rgba(31,95,139,.12)}
 #doc-view.inline-edit [data-edit-multiline="true"].is-editing{white-space:pre-wrap}
-#doc-view.inline-edit .char.is-editing{font-size:13pt;line-height:1.45;white-space:pre-wrap}
-#doc-view.inline-edit .char-edit-slot{display:block;min-height:8mm;padding:1mm 2mm;margin:0 0 3.2mm;text-indent:0;color:#5d7488;font-size:10.5pt;font-style:italic;line-height:1.35}
-#doc-view.inline-edit .char-edit-slot:empty::before{content:attr(data-placeholder)}
-#doc-view.inline-edit .char-edit-slot.is-editing{color:#000;font-style:normal;font-size:13pt;line-height:1.45;text-indent:1.25cm}
-#doc-view.inline-edit .rec-edit-empty{min-height:18mm;padding:2mm;color:#5d7488;font-size:10.5pt;font-style:italic}
-#doc-view.inline-edit .rec-edit-empty:empty::before{content:attr(data-placeholder)}
-#doc-view.inline-edit .rec-edit-empty.is-editing{color:#000;font-style:normal;font-size:13pt;line-height:1.45}
-.char-edit-slot:empty,.rec-edit-empty:empty{display:none}
-#doc-view.inline-edit .char-edit-slot:empty{display:block}
-#doc-view.inline-edit .rec-edit-empty:empty{display:block}
 @media(max-width:560px){.inline-edit-toggle{display:none}}
 
 </style>
@@ -429,22 +398,18 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
             </div>
             <label class="fld"><span>Группа</span><input type="text" data-bind="student.group" placeholder="например, Ф3.305с9-1" autocomplete="off"></label>
             <label class="fld"><span>Специальность / направление</span><input type="text" data-bind="student.specialty" placeholder="например, 09.02.07 Информационные системы..." autocomplete="off"></label>
-            <p class="hint">Пол влияет на окончания в характеристике и аттестационном листе.</p>
+            <p class="hint">Пол влияет на окончания в аттестационном листе.</p>
           </div>
         </details>
 
         <details class="sec" open>
-          <summary><span class="num">02</span><span>Модуль (ПМ) и компетенции</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">02</span><span>Модуль (ПМ)</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="row2">
               <label class="fld"><span>Код модуля</span><input type="text" data-bind="module.code" placeholder="например, ПМ.01" autocomplete="off"></label>
               <label class="fld"><span>Название модуля</span><input type="text" data-bind="module.name" placeholder="любое направление" autocomplete="off"></label>
             </div>
-            <details class="sub">
-              <summary>Профессиональные компетенции (ПК) для аттестационного листа</summary>
-              <label class="fld"><span>Профессиональные компетенции (ПК) — одна строка на пункт</span><textarea data-bind="module.pk" rows="6" placeholder="ПК 1.1. ..."></textarea></label>
-              <p class="hint">Общие компетенции (ОК 1–9) зафиксированы постоянно. ПК и уровни усвоения всех компетенций настраиваются под любой модуль (например, ПМ.01, ПМ.02, ПМ.11).</p>
-            </details>
+            <p class="hint">Общие (ОК 1–9) и профессиональные (ПК 11.1–11.6) компетенции закреплены постоянно без редактирования текста. Уровни усвоения отмечаются кликом в аттестационном листе.</p>
           </div>
         </details>
 
@@ -530,26 +495,7 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
         </details>
 
         <details class="sec">
-          <summary><span class="num">06</span><span>Рекомендации</span><span class="chev">⌄</span></summary>
-          <div class="sec-body">
-            <label class="fld"><span>Рекомендации руководителя практики</span><textarea data-bind="diary.recommendations" rows="5" placeholder="Оставьте пустым или введите текст рекомендаций"></textarea></label>
-            <label class="check"><input type="checkbox" data-bind="diary.recsHandwrite"><span>Как в образце — пустые строки, заполнять от руки</span></label>
-            <p class="hint">Отдельная страница «Рекомендации» есть на вкладках документов и печатается вместе с комплектом.</p>
-          </div>
-        </details>
-
-        <details class="sec">
-          <summary><span class="num">07</span><span>Характеристика</span><span class="chev">⌄</span></summary>
-          <div class="sec-body">
-            <label class="fld"><span>Освоенные навыки и виды работ</span><textarea data-bind="characteristic.skills" rows="4" placeholder="Например: В ходе практики освоил(а) ведение первичной документации, анализ данных..."></textarea></label>
-            <label class="fld"><span>Дополнительный абзац — необязательно</span><textarea data-bind="characteristic.extra" rows="3" placeholder="Например, участие в проектах или общественной работе"></textarea></label>
-            <label class="check"><input type="checkbox" data-bind="characteristic.hint"><span>Показывать пояснительную строку как в бланке</span></label>
-            <label class="check"><input type="checkbox" data-bind="characteristic.handwrite"><span>Как в образце — пустые строки, заполнять от руки</span></label>
-          </div>
-        </details>
-
-        <details class="sec">
-          <summary><span class="num">08</span><span>Экспорт и резервная копия</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">06</span><span>Экспорт и резервная копия</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="export-actions">
               <button id="btn-export-json" class="btn ghost" type="button">Скачать JSON</button>
@@ -576,8 +522,6 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
           <button class="tab" data-doc="study-napr" type="button">Направление</button>
           <button class="tab" data-doc="study-att" type="button">Аттестационный лист</button>
           <button class="tab" data-doc="study-diary" type="button">Дневник</button>
-          <button class="tab" data-doc="study-char" type="button">Характеристика</button>
-          <button class="tab" data-doc="study-rec" type="button">Рекомендации</button>
         </div>
         <div class="tab-group">
           <span class="tab-group-label">Производственная практика</span>
@@ -585,8 +529,6 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
           <button class="tab" data-doc="prod-contract" type="button">Договор</button>
           <button class="tab" data-doc="prod-att" type="button">Аттестационный лист</button>
           <button class="tab" data-doc="prod-diary" type="button">Дневник</button>
-          <button class="tab" data-doc="prod-char" type="button">Характеристика</button>
-          <button class="tab" data-doc="prod-rec" type="button">Рекомендации</button>
         </div>
       </div>
 
@@ -616,10 +558,10 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
       </div>
       <div class="modal-body">
         <ol>
-          <li>Заполните данные слева (включая код и название профессионального модуля, например <code>ПМ.01</code>, и компетенции ОК/ПК) или нажмите на любое подсвеченное поле / ячейку таблицы прямо в документе.</li>
+          <li>Заполните данные слева (включая код и название профессионального модуля, например <code>ПМ.01</code>) или нажмите на любое подсвеченное поле / ячейку таблицы прямо в документе.</li>
           <li><b>Enter</b> сохраняет одиночное поле, <b>Escape</b> отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
-          <li>В аттестационном листе общие компетенции (ОК 1–9) закреплены постоянно; редактируются код и название модуля (<code>ПМ.__</code>), виды и качество работ, формулировки ПК, а уровни усвоения отмечаются кликом по ячейке.</li>
-          <li>В дневнике редактируются все строки инструктажа по технике безопасности, индивидуальных заданий, отметок о выполнении, табеля учёта (даты и часы) и ежедневных записей.</li>
+          <li>В аттестационном листе общие (ОК 1–9) и профессиональные (ПК 11.1–11.6) компетенции закреплены постоянно без редактирования; редактируются код и название модуля (<code>ПМ.__</code>), виды и качество работ, а уровни усвоения отмечаются кликом по ячейке.</li>
+          <li>В дневнике на титульном листе учебный год <code>2026 – 2027</code> и нумерация строк <code>1–17</code> в таблице индивидуальных заданий закреплены постоянно; редактируются инструктаж по технике безопасности, задания, отметки о выполнении, табель учёта (даты и часы) и ежедневные записи.</li>
           <li>Нажмите «Печать». Формат A4 и поля уже настроены. Подсветка и подсказки в печать не попадают.</li>
           <li>В разделе «Экспорт и резервная копия» можно сохранить данные в JSON, загрузить копию или скачать текущий документ в HTML.</li>
         </ol>
@@ -683,6 +625,17 @@ const OK = [
   'ОК 9. Пользоваться профессиональной документацией на государственном и иностранном языках'
 ];
 
+const PK = [
+  'ПК 11.1. Осуществлять сбор, обработку и анализ информации для проектирования баз данных',
+  'ПК 11.2. Проектировать базу данных на основе анализа предметной области',
+  'ПК 11.3. Разрабатывать объекты базы данных в соответствии с результатами анализа предметной области',
+  'ПК 11.4. Реализовывать базу данных в конкретной системе управления базами данных',
+  'ПК 11.5. Администрировать базы данных',
+  'ПК 11.6. Защищать информацию в базе данных с использованием технологии защиты информации'
+];
+
+const FIXED_ACADEMIC_YEAR = '2026 – 2027';
+
 const DEFAULT = {
   student: {
     fio: '',
@@ -693,8 +646,7 @@ const DEFAULT = {
   },
   module: {
     code: '',
-    name: '',
-    pk: ''
+    name: ''
   },
   study: {
     from: '',
@@ -716,7 +668,6 @@ const DEFAULT = {
     safety: DEFAULT_SAFETY,
     ts: {},
     entryDates: '',
-    academicYear: '',
     works: '',
     tasks: '',
     taskMarks: ''
@@ -741,7 +692,6 @@ const DEFAULT = {
     safety: DEFAULT_SAFETY,
     ts: {},
     entryDates: '',
-    academicYear: '',
     director: '',
     directorPost: '',
     basis: '',
@@ -753,16 +703,6 @@ const DEFAULT = {
   contract: {
     number: '',
     date: ''
-  },
-  diary: {
-    recommendations: '',
-    recsHandwrite: false
-  },
-  characteristic: {
-    skills: '',
-    extra: '',
-    hint: false,
-    handwrite: false
   }
 };
 
@@ -817,8 +757,6 @@ function normalizeState(s) {
   });
   if (!isObj(s.module)) s.module = clone(DEFAULT.module);
   if (!isObj(s.contract)) s.contract = clone(DEFAULT.contract);
-  if (!isObj(s.diary)) s.diary = clone(DEFAULT.diary);
-  if (!isObj(s.characteristic)) s.characteristic = clone(DEFAULT.characteristic);
   return s;
 }
 
@@ -897,16 +835,6 @@ function plural(n, one, few, many) {
   if (n10 === 1 && n100 !== 11) return one;
   if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
   return many;
-}
-
-function academicYear(s, override = '') {
-  const ov = String(override || '').trim();
-  if (ov) return ov;
-  const dt = iso(s);
-  if (!dt) return '20__ – 20__';
-  const y = dt.getFullYear();
-  const start = dt.getMonth() >= 8 ? y : y - 1;
-  return `${start} – ${start + 1}`;
 }
 
 function workdays(from, to) {
@@ -1058,10 +986,6 @@ function fieldHtml(label, html, caption = '', attrs = '', bare = true) {
   return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="${valueClass}"${attrs}>${html || '&nbsp;'}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
 }
 
-function rl(n) {
-  return Array.from({ length: n }, () => '<div class="rl"></div>').join('');
-}
-
 function levelCells(defaultLevel, groupPath = '', idx = -1, rowLevels = {}) {
   const active = (rowLevels && Object.prototype.hasOwnProperty.call(rowLevels, idx)) ? rowLevels[idx] : defaultLevel;
   return ['низкий', 'средний', 'высокий'].map(l => {
@@ -1155,12 +1079,9 @@ function renderAttestation(key) {
   const okRows = okAll.slice(0, 5).join('');
   const okRowsCont = okAll.slice(5).join('');
 
-  const pkLines = getRawLines(state.module.pk);
-  const pkCount = Math.max(6, pkLines.length);
-  const pkRows = Array.from({ length: pkCount }, (_, i) => {
-    const t = (pkLines[i] || '').trim();
-    return `<tr><td class="comp-name"${editAttrs('module.pk', t, 'text', false, i, true)}>${esc(t)}</td>${levelCells(p.level, `${key}.pkLevels`, i, p.pkLevels)}</tr>`;
-  }).join('');
+  const pkRows = PK.map((t, i) =>
+    `<tr><td class="comp-name">${esc(t)}</td>${levelCells(p.level, `${key}.pkLevels`, i, p.pkLevels)}</tr>`
+  ).join('');
 
   const hoursDisp = p.hours !== '' && p.hours !== null && p.hours !== undefined ? esc(p.hours) : '___';
   const weeksDisp = p.weeks !== '' && p.weeks !== null && p.weeks !== undefined ? esc(p.weeks) : '__';
@@ -1313,89 +1234,12 @@ function renderContract() {
   </section>`;
 }
 
-/* ======================== ХАРАКТЕРИСТИКА ======================== */
-
-function buildCharacteristic(key) {
-  const p = state[key];
-  const f = state.student.gender === 'f';
-  const fio = state.student.fio || '________________________';
-  const spec = state.student.specialty || '________________________';
-  const org = orgText(p);
-  const skills = String(state.characteristic.skills || '').trim();
-  const extra = String(state.characteristic.extra || '').trim();
-  const gradeDisp = p.grade || '________';
-
-  return {
-    intro: `${f ? 'Студентка' : 'Студент'} ${fio}, ${f ? 'обучающаяся' : 'обучающийся'} по специальности ${spec}, ${f ? 'проходила' : 'проходил'} ${practiceAcc(key)} практику с ${dLong(p.from)} по ${dLong(p.to)} в организации ${org}.`,
-    conduct: `За время прохождения практики ${f ? 'показала' : 'показал'} себя ${f ? 'активной, дисциплинированной и ответственной сотрудницей' : 'активным, дисциплинированным и ответственным сотрудником'}, ${f ? 'умеющей' : 'умеющим'} использовать теоретические знания для решения профессиональных задач.`,
-    skills,
-    team: `В период прохождения практики ${fio} ${f ? 'показала' : 'показал'} себя с лучшей стороны. В коллективе ${f ? 'вела' : 'вёл'} себя вежливо, ${f ? 'дисциплинирована' : 'дисциплинирован'}.`,
-    extra,
-    result: `По результатам ${practiceGen(key)} практики ${fio} заслуживает оценку «${gradeDisp}».`
-  };
-}
-
-const CHAR_HINT = 'Навыки студента, объем выполненных работ, деловые качества, активность, дисциплина, участие в общественной работе предприятия и т.п.';
-
-function characteristicInner(key) {
-  if (state.characteristic.handwrite) {
-    return `<div class="char-hint">${CHAR_HINT}</div><div class="ruled">${rl(18)}</div>`;
-  }
-  const c = buildCharacteristic(key);
-  const hint = state.characteristic.hint ? `<div class="char-hint">${CHAR_HINT}</div>` : '';
-  const skillsHtml = `<p class="${c.skills ? '' : 'char-edit-slot'}" data-placeholder="Нажмите, чтобы описать освоенные навыки и виды работ..."${editAttrs('characteristic.skills', state.characteristic.skills, 'text', true)}>${esc(c.skills)}</p>`;
-  const extraHtml = `<p class="${c.extra ? '' : 'char-edit-slot'}" data-placeholder="Нажмите, чтобы добавить дополнительный абзац..."${editAttrs('characteristic.extra', state.characteristic.extra, 'text', true)}>${esc(c.extra)}</p>`;
-  return `${hint}<div class="char"><p>${esc(c.intro)}</p><p>${esc(c.conduct)}</p>${skillsHtml}<p>${esc(c.team)}</p>${extraHtml}<p>${esc(c.result)}</p></div>`;
-}
-
-function characteristicSignature(key, pushBottom = false) {
-  const p = state[key];
-  return `<div class="char-sign${pushBottom ? ' push' : ''}">
-    <div class="sig-top"></div>
-    <div class="char-sign-row"><span>Подпись руководителя практики${key === 'prod' ? ' от предприятия' : ''}</span><span class="sig"></span><span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor || '')}</span></div>
-    <div class="char-stamp">Печать</div>
-  </div>`;
-}
-
-function renderCharacteristic(key) {
-  return `<section class="sheet sheet--char">
-    <div class="char-title">ХАРАКТЕРИСТИКА СТУДЕНТА ЗА ВРЕМЯ ПРАКТИКИ</div>
-    ${characteristicInner(key)}
-    ${characteristicSignature(key, true)}
-  </section>`;
-}
-
-function recSignature(key) {
-  return `<div class="rec-sign"><span>Подпись руководителя практики</span><span class="sig"></span><span${editAttrs(`${key}.supervisor`, state[key].supervisor)}>${esc(state[key].supervisor || '')}</span></div>`;
-}
-
-function recommendationsInner(key, lineCount) {
-  if (state.diary.recsHandwrite) {
-    return `<div class="ruled">${rl(lineCount)}</div>${recSignature(key)}`;
-  }
-  const raw = String(state.diary.recommendations || '');
-  const recs = splitLines(raw);
-  if (!recs.length) {
-    return `<div class="char rec-edit-empty" data-placeholder="Нажмите, чтобы ввести рекомендации руководителя практики..."${editAttrs('diary.recommendations', raw, 'text', true)}></div>${recSignature(key)}`;
-  }
-  const html = recs.map(x => `<p>${esc(x)}</p>`).join('');
-  return `<div class="char"${editAttrs('diary.recommendations', raw, 'text', true)}>${html}</div>${recSignature(key)}`;
-}
-
-function renderRecommendations(key) {
-  return `<section class="sheet sheet--rec">
-    <div class="char-title">РЕКОМЕНДАЦИИ РУКОВОДИТЕЛЯ ПРАКТИКИ</div>
-    ${recommendationsInner(key, 24)}
-  </section>`;
-}
-
 /* ======================== ДНЕВНИК ======================== */
 
 function diaryTitleSheet(key) {
   const p = state[key];
   const course = state.student.course || '';
   const group = state.student.group || '';
-  const ay = academicYear(p.from, p.academicYear);
   return `<section class="sheet diary-title-page">
     <div class="diary-ministry">МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РФ<br>ФИЛИАЛ ФГБОУ ВО «АЛТАЙСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ» В Г. БИЙСКЕ</div>
     <div class="diary-center">
@@ -1407,7 +1251,7 @@ function diaryTitleSheet(key) {
       <div class="diary-spec">по специальности ${editableSpan('student.specialty', state.student.specialty, state.student.specialty, 'text', false, 'dd')}</div>
     </div>
     <div class="diary-bottom">
-      <div>за <span${editAttrs(`${key}.academicYear`, p.academicYear)}>${esc(ay)}</span> учебный год</div>
+      <div>за ${FIXED_ACADEMIC_YEAR} учебный год</div>
       <div class="diary-report">Отчет представлен <span${editAttrs(`${key}.to`, p.to, 'date')}>${dShort(p.to)}</span> г.</div>
       <div class="diary-accept">Принял ______________</div>
       <div class="diary-cap">подпись</div>
@@ -1415,7 +1259,7 @@ function diaryTitleSheet(key) {
   </section>`;
 }
 
-function diaryIntroSheet(key, taskCountTotal, pageIndex = 0) {
+function diaryIntroSheet(key, pageIndex = 0) {
   const p = state[key];
   const safetyRows = (Array.isArray(p.safety) && p.safety.length ? p.safety : DEFAULT_SAFETY).map((r, i) => {
     const typeRaw = String(r.type || '');
@@ -1437,9 +1281,8 @@ function diaryIntroSheet(key, taskCountTotal, pageIndex = 0) {
     const idx = taskStart + offset;
     const t = (taskLines[idx] || '').trim();
     const m = (markLines[idx] || '').trim();
-    const showNum = t !== '' || m !== '' || idx < taskCountTotal;
     return `<tr>` +
-      `<td>${showNum && (t || m) ? idx + 1 : ''}</td>` +
+      `<td>${idx + 1}</td>` +
       `<td${editAttrs(`${key}.tasks`, t, 'text', false, idx, true)}>${esc(t)}</td>` +
       `<td${editAttrs(`${key}.taskMarks`, m, 'text', false, idx, true)}>${esc(m)}</td>` +
       `</tr>`;
@@ -1472,7 +1315,7 @@ function diaryIntroSheets(key) {
   let total = Math.max(taskLines.length, markLines.length);
   while (total > 0 && !(taskLines[total - 1] || '').trim() && !(markLines[total - 1] || '').trim()) total--;
   const pages = Math.max(1, Math.ceil(total / 17));
-  return Array.from({ length: pages }, (_, i) => diaryIntroSheet(key, total, i));
+  return Array.from({ length: pages }, (_, i) => diaryIntroSheet(key, i));
 }
 
 function diaryTimesheetSheets(key) {
@@ -1605,29 +1448,12 @@ function diaryEntrySheets(key) {
   });
 }
 
-function diaryCharacteristicSheet(key) {
-  return `<section class="sheet">
-    <div class="char-title">ХАРАКТЕРИСТИКА СТУДЕНТА ЗА ВРЕМЯ ПРАКТИКИ</div>
-    ${characteristicInner(key)}
-    ${characteristicSignature(key)}
-  </section>`;
-}
-
-function diaryRecommendationsSheet(key) {
-  return `<section class="sheet">
-    <div class="char-title">РЕКОМЕНДАЦИИ РУКОВОДИТЕЛЯ ПРАКТИКИ</div>
-    ${recommendationsInner(key, 24)}
-  </section>`;
-}
-
 function renderDiary(key) {
   return [
     diaryTitleSheet(key),
     ...diaryIntroSheets(key),
     ...diaryTimesheetSheets(key),
-    ...diaryEntrySheets(key),
-    diaryCharacteristicSheet(key),
-    diaryRecommendationsSheet(key)
+    ...diaryEntrySheets(key)
   ].join('');
 }
 
@@ -1637,17 +1463,13 @@ const DOCS = {
   'study-napr': { label: 'Направление · учебная практика', render: () => renderDirection('study') },
   'study-att': { label: 'Аттестационный лист · учебная практика', render: () => renderAttestation('study') },
   'study-diary': { label: 'Дневник · учебная практика', render: () => renderDiary('study') },
-  'study-char': { label: 'Характеристика · учебная практика', render: () => renderCharacteristic('study') },
   'prod-napr': { label: 'Направление · производственная практика', render: () => renderDirection('prod') },
   'prod-contract': { label: 'Договор о практической подготовке', render: () => renderContract() },
   'prod-att': { label: 'Аттестационный лист · производственная практика', render: () => renderAttestation('prod') },
-  'prod-diary': { label: 'Дневник · производственная практика', render: () => renderDiary('prod') },
-  'prod-char': { label: 'Характеристика · производственная практика', render: () => renderCharacteristic('prod') },
-  'study-rec': { label: 'Рекомендации · учебная практика', render: () => renderRecommendations('study') },
-  'prod-rec': { label: 'Рекомендации · производственная практика', render: () => renderRecommendations('prod') }
+  'prod-diary': { label: 'Дневник · производственная практика', render: () => renderDiary('prod') }
 };
 
-const ALL_DOCS = ['study-napr', 'study-att', 'study-diary', 'study-char', 'study-rec', 'prod-napr', 'prod-contract', 'prod-att', 'prod-diary', 'prod-char', 'prod-rec'];
+const ALL_DOCS = ['study-napr', 'study-att', 'study-diary', 'prod-napr', 'prod-contract', 'prod-att', 'prod-diary'];
 
 /* ======================== ЛОГИКА ИНТЕРФЕЙСА ======================== */
 

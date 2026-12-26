@@ -23,6 +23,17 @@ const OK = [
   'ОК 9. Пользоваться профессиональной документацией на государственном и иностранном языках'
 ];
 
+const PK = [
+  'ПК 11.1. Осуществлять сбор, обработку и анализ информации для проектирования баз данных',
+  'ПК 11.2. Проектировать базу данных на основе анализа предметной области',
+  'ПК 11.3. Разрабатывать объекты базы данных в соответствии с результатами анализа предметной области',
+  'ПК 11.4. Реализовывать базу данных в конкретной системе управления базами данных',
+  'ПК 11.5. Администрировать базы данных',
+  'ПК 11.6. Защищать информацию в базе данных с использованием технологии защиты информации'
+];
+
+const FIXED_ACADEMIC_YEAR = '2026 – 2027';
+
 const DEFAULT = {
   student: {
     fio: '',
@@ -33,8 +44,7 @@ const DEFAULT = {
   },
   module: {
     code: '',
-    name: '',
-    pk: ''
+    name: ''
   },
   study: {
     from: '',
@@ -56,7 +66,6 @@ const DEFAULT = {
     safety: DEFAULT_SAFETY,
     ts: {},
     entryDates: '',
-    academicYear: '',
     works: '',
     tasks: '',
     taskMarks: ''
@@ -81,7 +90,6 @@ const DEFAULT = {
     safety: DEFAULT_SAFETY,
     ts: {},
     entryDates: '',
-    academicYear: '',
     director: '',
     directorPost: '',
     basis: '',
@@ -93,16 +101,6 @@ const DEFAULT = {
   contract: {
     number: '',
     date: ''
-  },
-  diary: {
-    recommendations: '',
-    recsHandwrite: false
-  },
-  characteristic: {
-    skills: '',
-    extra: '',
-    hint: false,
-    handwrite: false
   }
 };
 
@@ -157,8 +155,6 @@ function normalizeState(s) {
   });
   if (!isObj(s.module)) s.module = clone(DEFAULT.module);
   if (!isObj(s.contract)) s.contract = clone(DEFAULT.contract);
-  if (!isObj(s.diary)) s.diary = clone(DEFAULT.diary);
-  if (!isObj(s.characteristic)) s.characteristic = clone(DEFAULT.characteristic);
   return s;
 }
 
@@ -237,16 +233,6 @@ function plural(n, one, few, many) {
   if (n10 === 1 && n100 !== 11) return one;
   if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
   return many;
-}
-
-function academicYear(s, override = '') {
-  const ov = String(override || '').trim();
-  if (ov) return ov;
-  const dt = iso(s);
-  if (!dt) return '20__ – 20__';
-  const y = dt.getFullYear();
-  const start = dt.getMonth() >= 8 ? y : y - 1;
-  return `${start} – ${start + 1}`;
 }
 
 function workdays(from, to) {
@@ -398,10 +384,6 @@ function fieldHtml(label, html, caption = '', attrs = '', bare = true) {
   return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="${valueClass}"${attrs}>${html || '&nbsp;'}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
 }
 
-function rl(n) {
-  return Array.from({ length: n }, () => '<div class="rl"></div>').join('');
-}
-
 function levelCells(defaultLevel, groupPath = '', idx = -1, rowLevels = {}) {
   const active = (rowLevels && Object.prototype.hasOwnProperty.call(rowLevels, idx)) ? rowLevels[idx] : defaultLevel;
   return ['низкий', 'средний', 'высокий'].map(l => {
@@ -495,12 +477,9 @@ function renderAttestation(key) {
   const okRows = okAll.slice(0, 5).join('');
   const okRowsCont = okAll.slice(5).join('');
 
-  const pkLines = getRawLines(state.module.pk);
-  const pkCount = Math.max(6, pkLines.length);
-  const pkRows = Array.from({ length: pkCount }, (_, i) => {
-    const t = (pkLines[i] || '').trim();
-    return `<tr><td class="comp-name"${editAttrs('module.pk', t, 'text', false, i, true)}>${esc(t)}</td>${levelCells(p.level, `${key}.pkLevels`, i, p.pkLevels)}</tr>`;
-  }).join('');
+  const pkRows = PK.map((t, i) =>
+    `<tr><td class="comp-name">${esc(t)}</td>${levelCells(p.level, `${key}.pkLevels`, i, p.pkLevels)}</tr>`
+  ).join('');
 
   const hoursDisp = p.hours !== '' && p.hours !== null && p.hours !== undefined ? esc(p.hours) : '___';
   const weeksDisp = p.weeks !== '' && p.weeks !== null && p.weeks !== undefined ? esc(p.weeks) : '__';
@@ -653,89 +632,12 @@ function renderContract() {
   </section>`;
 }
 
-/* ======================== ХАРАКТЕРИСТИКА ======================== */
-
-function buildCharacteristic(key) {
-  const p = state[key];
-  const f = state.student.gender === 'f';
-  const fio = state.student.fio || '________________________';
-  const spec = state.student.specialty || '________________________';
-  const org = orgText(p);
-  const skills = String(state.characteristic.skills || '').trim();
-  const extra = String(state.characteristic.extra || '').trim();
-  const gradeDisp = p.grade || '________';
-
-  return {
-    intro: `${f ? 'Студентка' : 'Студент'} ${fio}, ${f ? 'обучающаяся' : 'обучающийся'} по специальности ${spec}, ${f ? 'проходила' : 'проходил'} ${practiceAcc(key)} практику с ${dLong(p.from)} по ${dLong(p.to)} в организации ${org}.`,
-    conduct: `За время прохождения практики ${f ? 'показала' : 'показал'} себя ${f ? 'активной, дисциплинированной и ответственной сотрудницей' : 'активным, дисциплинированным и ответственным сотрудником'}, ${f ? 'умеющей' : 'умеющим'} использовать теоретические знания для решения профессиональных задач.`,
-    skills,
-    team: `В период прохождения практики ${fio} ${f ? 'показала' : 'показал'} себя с лучшей стороны. В коллективе ${f ? 'вела' : 'вёл'} себя вежливо, ${f ? 'дисциплинирована' : 'дисциплинирован'}.`,
-    extra,
-    result: `По результатам ${practiceGen(key)} практики ${fio} заслуживает оценку «${gradeDisp}».`
-  };
-}
-
-const CHAR_HINT = 'Навыки студента, объем выполненных работ, деловые качества, активность, дисциплина, участие в общественной работе предприятия и т.п.';
-
-function characteristicInner(key) {
-  if (state.characteristic.handwrite) {
-    return `<div class="char-hint">${CHAR_HINT}</div><div class="ruled">${rl(18)}</div>`;
-  }
-  const c = buildCharacteristic(key);
-  const hint = state.characteristic.hint ? `<div class="char-hint">${CHAR_HINT}</div>` : '';
-  const skillsHtml = `<p class="${c.skills ? '' : 'char-edit-slot'}" data-placeholder="Нажмите, чтобы описать освоенные навыки и виды работ..."${editAttrs('characteristic.skills', state.characteristic.skills, 'text', true)}>${esc(c.skills)}</p>`;
-  const extraHtml = `<p class="${c.extra ? '' : 'char-edit-slot'}" data-placeholder="Нажмите, чтобы добавить дополнительный абзац..."${editAttrs('characteristic.extra', state.characteristic.extra, 'text', true)}>${esc(c.extra)}</p>`;
-  return `${hint}<div class="char"><p>${esc(c.intro)}</p><p>${esc(c.conduct)}</p>${skillsHtml}<p>${esc(c.team)}</p>${extraHtml}<p>${esc(c.result)}</p></div>`;
-}
-
-function characteristicSignature(key, pushBottom = false) {
-  const p = state[key];
-  return `<div class="char-sign${pushBottom ? ' push' : ''}">
-    <div class="sig-top"></div>
-    <div class="char-sign-row"><span>Подпись руководителя практики${key === 'prod' ? ' от предприятия' : ''}</span><span class="sig"></span><span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor || '')}</span></div>
-    <div class="char-stamp">Печать</div>
-  </div>`;
-}
-
-function renderCharacteristic(key) {
-  return `<section class="sheet sheet--char">
-    <div class="char-title">ХАРАКТЕРИСТИКА СТУДЕНТА ЗА ВРЕМЯ ПРАКТИКИ</div>
-    ${characteristicInner(key)}
-    ${characteristicSignature(key, true)}
-  </section>`;
-}
-
-function recSignature(key) {
-  return `<div class="rec-sign"><span>Подпись руководителя практики</span><span class="sig"></span><span${editAttrs(`${key}.supervisor`, state[key].supervisor)}>${esc(state[key].supervisor || '')}</span></div>`;
-}
-
-function recommendationsInner(key, lineCount) {
-  if (state.diary.recsHandwrite) {
-    return `<div class="ruled">${rl(lineCount)}</div>${recSignature(key)}`;
-  }
-  const raw = String(state.diary.recommendations || '');
-  const recs = splitLines(raw);
-  if (!recs.length) {
-    return `<div class="char rec-edit-empty" data-placeholder="Нажмите, чтобы ввести рекомендации руководителя практики..."${editAttrs('diary.recommendations', raw, 'text', true)}></div>${recSignature(key)}`;
-  }
-  const html = recs.map(x => `<p>${esc(x)}</p>`).join('');
-  return `<div class="char"${editAttrs('diary.recommendations', raw, 'text', true)}>${html}</div>${recSignature(key)}`;
-}
-
-function renderRecommendations(key) {
-  return `<section class="sheet sheet--rec">
-    <div class="char-title">РЕКОМЕНДАЦИИ РУКОВОДИТЕЛЯ ПРАКТИКИ</div>
-    ${recommendationsInner(key, 24)}
-  </section>`;
-}
-
 /* ======================== ДНЕВНИК ======================== */
 
 function diaryTitleSheet(key) {
   const p = state[key];
   const course = state.student.course || '';
   const group = state.student.group || '';
-  const ay = academicYear(p.from, p.academicYear);
   return `<section class="sheet diary-title-page">
     <div class="diary-ministry">МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РФ<br>ФИЛИАЛ ФГБОУ ВО «АЛТАЙСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ» В Г. БИЙСКЕ</div>
     <div class="diary-center">
@@ -747,7 +649,7 @@ function diaryTitleSheet(key) {
       <div class="diary-spec">по специальности ${editableSpan('student.specialty', state.student.specialty, state.student.specialty, 'text', false, 'dd')}</div>
     </div>
     <div class="diary-bottom">
-      <div>за <span${editAttrs(`${key}.academicYear`, p.academicYear)}>${esc(ay)}</span> учебный год</div>
+      <div>за ${FIXED_ACADEMIC_YEAR} учебный год</div>
       <div class="diary-report">Отчет представлен <span${editAttrs(`${key}.to`, p.to, 'date')}>${dShort(p.to)}</span> г.</div>
       <div class="diary-accept">Принял ______________</div>
       <div class="diary-cap">подпись</div>
@@ -755,7 +657,7 @@ function diaryTitleSheet(key) {
   </section>`;
 }
 
-function diaryIntroSheet(key, taskCountTotal, pageIndex = 0) {
+function diaryIntroSheet(key, pageIndex = 0) {
   const p = state[key];
   const safetyRows = (Array.isArray(p.safety) && p.safety.length ? p.safety : DEFAULT_SAFETY).map((r, i) => {
     const typeRaw = String(r.type || '');
@@ -777,9 +679,8 @@ function diaryIntroSheet(key, taskCountTotal, pageIndex = 0) {
     const idx = taskStart + offset;
     const t = (taskLines[idx] || '').trim();
     const m = (markLines[idx] || '').trim();
-    const showNum = t !== '' || m !== '' || idx < taskCountTotal;
     return `<tr>` +
-      `<td>${showNum && (t || m) ? idx + 1 : ''}</td>` +
+      `<td>${idx + 1}</td>` +
       `<td${editAttrs(`${key}.tasks`, t, 'text', false, idx, true)}>${esc(t)}</td>` +
       `<td${editAttrs(`${key}.taskMarks`, m, 'text', false, idx, true)}>${esc(m)}</td>` +
       `</tr>`;
@@ -812,7 +713,7 @@ function diaryIntroSheets(key) {
   let total = Math.max(taskLines.length, markLines.length);
   while (total > 0 && !(taskLines[total - 1] || '').trim() && !(markLines[total - 1] || '').trim()) total--;
   const pages = Math.max(1, Math.ceil(total / 17));
-  return Array.from({ length: pages }, (_, i) => diaryIntroSheet(key, total, i));
+  return Array.from({ length: pages }, (_, i) => diaryIntroSheet(key, i));
 }
 
 function diaryTimesheetSheets(key) {
@@ -945,29 +846,12 @@ function diaryEntrySheets(key) {
   });
 }
 
-function diaryCharacteristicSheet(key) {
-  return `<section class="sheet">
-    <div class="char-title">ХАРАКТЕРИСТИКА СТУДЕНТА ЗА ВРЕМЯ ПРАКТИКИ</div>
-    ${characteristicInner(key)}
-    ${characteristicSignature(key)}
-  </section>`;
-}
-
-function diaryRecommendationsSheet(key) {
-  return `<section class="sheet">
-    <div class="char-title">РЕКОМЕНДАЦИИ РУКОВОДИТЕЛЯ ПРАКТИКИ</div>
-    ${recommendationsInner(key, 24)}
-  </section>`;
-}
-
 function renderDiary(key) {
   return [
     diaryTitleSheet(key),
     ...diaryIntroSheets(key),
     ...diaryTimesheetSheets(key),
-    ...diaryEntrySheets(key),
-    diaryCharacteristicSheet(key),
-    diaryRecommendationsSheet(key)
+    ...diaryEntrySheets(key)
   ].join('');
 }
 
@@ -977,17 +861,13 @@ const DOCS = {
   'study-napr': { label: 'Направление · учебная практика', render: () => renderDirection('study') },
   'study-att': { label: 'Аттестационный лист · учебная практика', render: () => renderAttestation('study') },
   'study-diary': { label: 'Дневник · учебная практика', render: () => renderDiary('study') },
-  'study-char': { label: 'Характеристика · учебная практика', render: () => renderCharacteristic('study') },
   'prod-napr': { label: 'Направление · производственная практика', render: () => renderDirection('prod') },
   'prod-contract': { label: 'Договор о практической подготовке', render: () => renderContract() },
   'prod-att': { label: 'Аттестационный лист · производственная практика', render: () => renderAttestation('prod') },
-  'prod-diary': { label: 'Дневник · производственная практика', render: () => renderDiary('prod') },
-  'prod-char': { label: 'Характеристика · производственная практика', render: () => renderCharacteristic('prod') },
-  'study-rec': { label: 'Рекомендации · учебная практика', render: () => renderRecommendations('study') },
-  'prod-rec': { label: 'Рекомендации · производственная практика', render: () => renderRecommendations('prod') }
+  'prod-diary': { label: 'Дневник · производственная практика', render: () => renderDiary('prod') }
 };
 
-const ALL_DOCS = ['study-napr', 'study-att', 'study-diary', 'study-char', 'study-rec', 'prod-napr', 'prod-contract', 'prod-att', 'prod-diary', 'prod-char', 'prod-rec'];
+const ALL_DOCS = ['study-napr', 'study-att', 'study-diary', 'prod-napr', 'prod-contract', 'prod-att', 'prod-diary'];
 
 /* ======================== ЛОГИКА ИНТЕРФЕЙСА ======================== */
 
