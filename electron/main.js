@@ -1,9 +1,16 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const https = require('https');
 const { pathToFileURL } = require('url');
+
+const GITHUB_REPO = 'CrazyWaffleXD/ASU-helper';
+const RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
+const ALLOWED_DOWNLOAD_HOSTS = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -12,12 +19,243 @@ if (!gotLock) {
 }
 
 let mainWindow = null;
+let updateInProgress = false;
 
 function resolveIcon() {
   const candidates = process.platform === 'win32'
     ? [path.join(__dirname, '..', 'assets', 'icon.ico'), path.join(__dirname, '..', 'assets', 'icon.png')]
     : [path.join(__dirname, '..', 'assets', 'icon.png'), path.join(__dirname, '..', 'assets', 'icon.ico')];
   return candidates.find(p => fs.existsSync(p));
+}
+
+function getPortableExePath() {
+  const p = process.env.PORTABLE_EXECUTABLE_FILE;
+  return p && fs.existsSync(p) ? p : '';
+}
+
+function isAllowedGithubHost(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    if (u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    return ALLOWED_DOWNLOAD_HOSTS.some(allowed => host === allowed || host.endsWith('.' + allowed));
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedRepoPage(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    return u.protocol === 'https:' &&
+      u.hostname.toLowerCase() === 'github.com' &&
+      u.pathname.startsWith(`/${GITHUB_REPO}/`);
+  } catch {
+    return false;
+  }
+}
+
+function parseVersion(v) {
+  const cleaned = String(v || '').trim().replace(/^v/i, '').split('-')[0];
+  const parts = cleaned.split('.').map(n => parseInt(n, 10));
+  if (parts.some(n => !Number.isFinite(n) || n < 0)) return null;
+  while (parts.length < 3) parts.push(0);
+  return parts;
+}
+
+function compareVersions(a, b) {
+  const pa = parseVersion(a);
+  const pb = parseVersion(b);
+  if (!pa || !pb) return 0;
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va !== vb) return va > vb ? 1 : -1;
+  }
+  return 0;
+}
+
+function fetchJson(url, redirectsLeft = 3) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        headers: {
+          'User-Agent': `ASU-helper-Practika/${app.getVersion()}`,
+          Accept: 'application/vnd.github+json'
+        },
+        timeout: 12000
+      },
+      res => {
+        if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
+          res.resume();
+          const next = new URL(res.headers.location, url).href;
+          if (!isAllowedGithubHost(next) && !next.startsWith('https://api.github.com/')) {
+            reject(new Error('Disallowed redirect host'));
+            return;
+          }
+          fetchJson(next, redirectsLeft - 1).then(resolve, reject);
+          return;
+        }
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => {
+          data += chunk;
+          if (data.length > 2 * 1024 * 1024) {
+            req.destroy(new Error('Response too large'));
+          }
+        });
+        res.on('end', () => {
+          if (res.statusCode === 404) {
+            resolve({ __notFound: true });
+            return;
+          }
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            reject(new Error(`HTTP ${res.statusCode}`));
+            return;
+          }
+          try {
+            resolve(JSON.parse(data));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+    );
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+  });
+}
+
+function pickExeAsset(assets, isPortable) {
+  if (!Array.isArray(assets)) return null;
+  const exes = assets.filter(a =>
+    a &&
+    typeof a.name === 'string' &&
+    a.name.toLowerCase().endsWith('.exe') &&
+    typeof a.browser_download_url === 'string' &&
+    isAllowedGithubHost(a.browser_download_url)
+  );
+  if (!exes.length) return null;
+  if (isPortable) {
+    return exes.find(a => /portable/i.test(a.name)) || exes[0];
+  }
+  return exes.find(a => /setup/i.test(a.name)) || exes[0];
+}
+
+function downloadFileWithProgress(url, destPath, onProgress, redirectsLeft = 5) {
+  return new Promise((resolve, reject) => {
+    if (!isAllowedGithubHost(url)) {
+      reject(new Error('Недопустимый источник загрузки'));
+      return;
+    }
+    const req = https.get(
+      url,
+      {
+        headers: {
+          'User-Agent': `ASU-helper-Practika/${app.getVersion()}`,
+          Accept: 'application/octet-stream'
+        },
+        timeout: 30000
+      },
+      res => {
+        if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
+          res.resume();
+          const next = new URL(res.headers.location, url).href;
+          downloadFileWithProgress(next, destPath, onProgress, redirectsLeft - 1).then(resolve, reject);
+          return;
+        }
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          reject(new Error(`HTTP ${res.statusCode}`));
+          return;
+        }
+        const total = Number(res.headers['content-length']) || 0;
+        let received = 0;
+        const partPath = destPath + '.part';
+        const file = fs.createWriteStream(partPath);
+        let lastSent = 0;
+
+        res.on('data', chunk => {
+          received += chunk.length;
+          const now = Date.now();
+          if (now - lastSent > 120 || (total && received >= total)) {
+            lastSent = now;
+            onProgress({
+              received,
+              total,
+              percent: total > 0 ? Math.min(100, Math.round((received / total) * 100)) : -1
+            });
+          }
+        });
+
+        res.pipe(file);
+
+        file.on('finish', () => {
+          file.close(err => {
+            if (err || received < 1024) {
+              try { fs.unlinkSync(partPath); } catch {}
+              reject(err || new Error('Скачанный файл пуст'));
+              return;
+            }
+            try {
+              if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
+              fs.renameSync(partPath, destPath);
+              resolve(destPath);
+            } catch (renameErr) {
+              try { fs.unlinkSync(partPath); } catch {}
+              reject(renameErr);
+            }
+          });
+        });
+
+        file.on('error', err => {
+          res.destroy();
+          try { fs.unlinkSync(partPath); } catch {}
+          reject(err);
+        });
+      }
+    );
+    req.on('timeout', () => req.destroy(new Error('Таймаут загрузки')));
+    req.on('error', reject);
+  });
+}
+
+function escapeCmdArg(p) {
+  return String(p).replace(/"/g, '""');
+}
+
+function launchPortableReplacer(newExePath, targetExePath) {
+  const scriptPath = path.join(app.getPath('temp'), `practika-update-${Date.now()}.cmd`);
+  const script = [
+    '@echo off',
+    'chcp 65001 >nul',
+    'setlocal',
+    `set "SRC=${escapeCmdArg(newExePath)}"`,
+    `set "DST=${escapeCmdArg(targetExePath)}"`,
+    'set /a TRIES=0',
+    ':waitloop',
+    'set /a TRIES+=1',
+    'timeout /t 1 /nobreak >nul',
+    'move /y "%SRC%" "%DST%" >nul 2>nul',
+    'if errorlevel 1 (',
+    '  if %TRIES% LSS 30 goto waitloop',
+    '  start "" "%SRC%"',
+    '  goto done',
+    ')',
+    'start "" "%DST%"',
+    ':done',
+    '(goto) 2>nul & del "%~f0"',
+    ''
+  ].join('\r\n');
+  fs.writeFileSync(scriptPath, script, 'utf8');
+  const child = spawn('cmd.exe', ['/c', scriptPath], {
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true
+  });
+  child.unref();
 }
 
 function buildMenu() {
@@ -71,6 +309,23 @@ function buildMenu() {
         { type: 'separator' },
         { role: 'togglefullscreen', label: 'Полноэкранный режим' }
       ]
+    },
+    {
+      label: 'Справка',
+      submenu: [
+        {
+          label: 'Проверить обновления…',
+          click: () => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('practika:trigger-update-check');
+            }
+          }
+        },
+        {
+          label: 'Открыть страницу релизов на GitHub',
+          click: () => shell.openExternal(RELEASES_PAGE_URL).catch(() => {})
+        }
+      ]
     }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -120,6 +375,104 @@ function createWindow() {
     mainWindow = null;
   });
 }
+
+ipcMain.handle('practika:get-info', () => ({
+  version: app.getVersion(),
+  isPortable: Boolean(getPortableExePath()),
+  platform: process.platform,
+  releasesUrl: RELEASES_PAGE_URL
+}));
+
+ipcMain.handle('practika:check-update', async () => {
+  const currentVersion = app.getVersion();
+  const isPortable = Boolean(getPortableExePath());
+  try {
+    const data = await fetchJson(RELEASES_API_URL);
+    if (!data || data.__notFound) {
+      return {
+        status: 'no-releases',
+        currentVersion,
+        isPortable,
+        releaseUrl: RELEASES_PAGE_URL
+      };
+    }
+    const latestTag = String(data.tag_name || '').trim();
+    const latestVersion = latestTag.replace(/^v/i, '');
+    const releaseUrl = isAllowedRepoPage(data.html_url || '') ? data.html_url : RELEASES_PAGE_URL;
+    const hasUpdate = Boolean(latestVersion && compareVersions(latestVersion, currentVersion) > 0);
+    const asset = pickExeAsset(data.assets, isPortable);
+    return {
+      status: hasUpdate ? 'update-available' : 'up-to-date',
+      currentVersion,
+      latestVersion: latestVersion || currentVersion,
+      releaseName: String(data.name || latestTag || ''),
+      notes: String(data.body || '').slice(0, 2000),
+      releaseUrl,
+      isPortable,
+      asset: asset
+        ? {
+            name: asset.name,
+            size: Number(asset.size) || 0,
+            url: asset.browser_download_url
+          }
+        : null
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      currentVersion,
+      isPortable,
+      releaseUrl: RELEASES_PAGE_URL,
+      error: String((err && err.message) || err)
+    };
+  }
+});
+
+ipcMain.handle('practika:download-update', async (event, assetUrl) => {
+  if (updateInProgress) {
+    return { success: false, error: 'Загрузка уже выполняется.' };
+  }
+  if (!assetUrl || !isAllowedGithubHost(assetUrl)) {
+    return { success: false, error: 'Недопустимая ссылка для загрузки обновления.' };
+  }
+  updateInProgress = true;
+  const sender = event.sender;
+  try {
+    const portableExe = getPortableExePath();
+    const urlObj = new URL(assetUrl);
+    const rawName = path.basename(urlObj.pathname).replace(/[^a-zA-Z0-9._-]/g, '_') || 'Practika-Update.exe';
+    const fileName = rawName.toLowerCase().endsWith('.exe') ? rawName : `${rawName}.exe`;
+    const destPath = path.join(app.getPath('temp'), fileName);
+
+    await downloadFileWithProgress(assetUrl, destPath, progress => {
+      if (sender && !sender.isDestroyed()) {
+        sender.send('practika:update-progress', progress);
+      }
+    });
+
+    if (process.platform === 'win32' && portableExe) {
+      launchPortableReplacer(destPath, portableExe);
+      setTimeout(() => app.quit(), 400);
+      return { success: true, mode: 'portable', path: destPath };
+    }
+
+    const openErr = await shell.openPath(destPath);
+    if (openErr) {
+      return { success: false, error: `Не удалось запустить файл обновления: ${openErr}` };
+    }
+    setTimeout(() => app.quit(), 600);
+    return { success: true, mode: 'installer', path: destPath };
+  } catch (err) {
+    return { success: false, error: String((err && err.message) || err) };
+  } finally {
+    updateInProgress = false;
+  }
+});
+
+ipcMain.handle('practika:open-release', (_event, url) => {
+  const target = url && isAllowedRepoPage(url) ? url : RELEASES_PAGE_URL;
+  return shell.openExternal(target).then(() => true, () => false);
+});
 
 ipcMain.handle('practika:print', event => {
   const sender = event.sender;

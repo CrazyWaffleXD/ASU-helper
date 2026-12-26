@@ -19,6 +19,7 @@
     </div>
     <div class="actions">
       <button id="btn-panel" class="btn ghost only-mobile" type="button">Данные</button>
+      <button id="btn-update" class="btn ghost update-btn" type="button" hidden title="Проверить обновления на GitHub">Обновления</button>
       <button id="btn-help" class="btn ghost help-btn" type="button" aria-label="Как пользоваться" title="Как пользоваться">?</button>
       <button id="btn-print-all" class="btn ghost" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -251,6 +252,30 @@
         <p class="hint">Изначально все бланки пустые и подходят для любой специальности, курса и модуля. Кнопка «Очистить все поля» сбрасывает данные обратно к пустому шаблону.</p>
       </div>
       <div class="modal-foot"><button class="btn primary" type="button" data-close>Понятно</button></div>
+    </div>
+  </div>
+
+  <div id="update-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="update-title">
+      <div class="modal-head">
+        <h2 id="update-title">Обновление программы</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Закрыть">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="update-summary" class="update-summary"></p>
+        <div id="update-notes" class="update-notes" hidden></div>
+        <div id="update-progress-wrap" class="update-progress-wrap" hidden>
+          <div class="update-progress-bar"><div id="update-progress-fill" class="update-progress-fill"></div></div>
+          <div id="update-progress-text" class="hint">Подготовка загрузки…</div>
+        </div>
+        <p id="update-error" class="hint warn" hidden></p>
+      </div>
+      <div class="modal-foot update-foot">
+        <button id="btn-update-github" class="btn ghost" type="button">Открыть на GitHub</button>
+        <button id="btn-update-close" class="btn ghost" type="button" data-close>Закрыть</button>
+        <button id="btn-update-install" class="btn primary" type="button" hidden>Скачать и обновить</button>
+      </div>
     </div>
   </div>
 </div>
