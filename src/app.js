@@ -34,7 +34,8 @@ const PK = [
 
 const FIXED_ACADEMIC_YEAR = '2026 – 2027';
 const ATT_WORK_ROWS = 16;
-const TASKS_PER_PAGE = 17;
+const TASKS_PAGE1_LINES = 17;
+const TASKS_CONT_LINES = 26;
 const TS_ROWS_PER_COL = 19;
 const ENTRIES_PER_PAGE = 16;
 const MAX_TOASTS = 3;
@@ -61,8 +62,7 @@ function makePracticeDefaults(extra = {}) {
     ts: {},
     entryDates: '',
     works: '',
-    tasks: '',
-    taskMarks: '',
+    taskRows: [],
     ...extra
   };
 }
@@ -139,6 +139,25 @@ function normalizeState(s) {
       while (p.safety.length < 3) p.safety.push(baseSafety[p.safety.length]);
     } else {
       p.safety = baseSafety;
+    }
+    if (Array.isArray(p.taskRows)) {
+      p.taskRows = p.taskRows.map(row => ({
+        text: isObj(row) && row.text !== undefined ? String(row.text) : '',
+        mark: isObj(row) && row.mark !== undefined ? String(row.mark) : ''
+      }));
+    } else {
+      const legacyTasks = getRawLines(p.tasks);
+      const legacyMarks = getRawLines(p.taskMarks);
+      const count = trimmedLineCount(legacyTasks, legacyMarks);
+      p.taskRows = Array.from({ length: count }, (_, idx) => ({
+        text: (legacyTasks[idx] || '').trim(),
+        mark: (legacyMarks[idx] || '').trim()
+      }));
+    }
+    delete p.tasks;
+    delete p.taskMarks;
+    while (p.taskRows.length && !String(p.taskRows[p.taskRows.length - 1].text || '').trim() && !String(p.taskRows[p.taskRows.length - 1].mark || '').trim()) {
+      p.taskRows.pop();
     }
   });
   if (!isObj(s.module)) s.module = clone(DEFAULT.module);
@@ -659,7 +678,35 @@ function diaryTitleSheet(key) {
   </section>`;
 }
 
-function diaryIntroSheet(key, pageIndex = 0) {
+function taskTextLineUnits(text, charsPerLine) {
+  const parts = String(text || '').replace(/\r/g, '').split('\n');
+  let total = 0;
+  for (const part of parts) {
+    const len = part.length;
+    total += len ? Math.ceil(len / charsPerLine) : 1;
+  }
+  return Math.max(1, total);
+}
+
+function taskRowLineUnits(row) {
+  const t = row ? String(row.text || '') : '';
+  const m = row ? String(row.mark || '') : '';
+  if (!t.trim() && !m.trim()) return 1;
+  return Math.max(taskTextLineUnits(t, 56), taskTextLineUnits(m, 14));
+}
+
+function setTaskRowField(key, idx, field, value) {
+  if (!state[key] || !Number.isInteger(idx) || idx < 0) return;
+  if (!Array.isArray(state[key].taskRows)) state[key].taskRows = [];
+  const rows = state[key].taskRows;
+  while (rows.length <= idx) rows.push({ text: '', mark: '' });
+  rows[idx][field] = String(value ?? '');
+  while (rows.length && !String(rows[rows.length - 1].text || '').trim() && !String(rows[rows.length - 1].mark || '').trim()) {
+    rows.pop();
+  }
+}
+
+function diaryIntroSheets(key) {
   const p = state[key];
   const safetyRows = (Array.isArray(p.safety) && p.safety.length ? p.safety : DEFAULT_SAFETY).map((r, i) => {
     const typeRaw = String(r.type || '');
@@ -674,45 +721,70 @@ function diaryIntroSheet(key, pageIndex = 0) {
       `</tr>`;
   }).join('');
 
-  const taskLines = getRawLines(p.tasks);
-  const markLines = getRawLines(p.taskMarks);
-  const taskStart = pageIndex * TASKS_PER_PAGE;
-  const rowsOnPage = Array.from({ length: TASKS_PER_PAGE }, (_, offset) => {
-    const idx = taskStart + offset;
-    const t = (taskLines[idx] || '').trim();
-    const m = (markLines[idx] || '').trim();
-    return `<tr>` +
-      `<td>${idx + 1}</td>` +
-      `<td${editAttrs(`${key}.tasks`, t, 'text', false, idx, true)}>${esc(t)}</td>` +
-      `<td${editAttrs(`${key}.taskMarks`, m, 'text', false, idx, true)}>${esc(m)}</td>` +
-      `</tr>`;
-  }).join('');
+  const stored = Array.isArray(p.taskRows) ? p.taskRows : [];
+  let seqNum = 0;
+  const indexedRows = stored.map((row, idx) => {
+    const text = String((row && row.text) || '');
+    const mark = String((row && row.mark) || '');
+    const confirmed = Boolean(text.trim() || mark.trim());
+    const num = confirmed ? ++seqNum : '';
+    return { idx, num, text, mark, units: taskRowLineUnits({ text, mark }) };
+  });
 
-  const instructionBlock = pageIndex === 0 ? `
-    <div class="tbl-title" style="margin-top:0">ИНСТРУКТАЖ ПО ТЕХНИКЕ БЕЗОПАСНОСТИ</div>
-    <table class="t tb">
-      <thead><tr><th>Характер инструктажа</th><th>Дата</th><th>Кто проводил инструктаж</th><th>Подпись студента</th></tr></thead>
-      <tbody>${safetyRows}</tbody>
-    </table>` : '';
-  const tasksTitle = pageIndex === 0
-    ? '<div class="tbl-title" style="margin-top:9mm">СОДЕРЖАНИЕ ИНДИВИДУАЛЬНЫХ ЗАДАНИЙ</div>'
-    : '<div class="tbl-title" style="margin-top:0">ПРОДОЛЖЕНИЕ ИНДИВИДУАЛЬНЫХ ЗАДАНИЙ</div>';
+  const pages = [];
+  let cursor = 0;
+  let pageIndex = 0;
+  while (pageIndex === 0 || cursor < indexedRows.length) {
+    const capacity = pageIndex === 0 ? TASKS_PAGE1_LINES : TASKS_CONT_LINES;
+    const pageRows = [];
+    let usedUnits = 0;
 
-  return `<section class="sheet">
-    ${instructionBlock}
-    ${tasksTitle}
-    <table class="t tasks">
-      <thead><tr><th>№ п/п</th><th>Краткое содержание индивидуальных заданий</th><th>Отметка о выполнении</th></tr></thead>
-      <tbody>${rowsOnPage}</tbody>
-    </table>
-  </section>`;
-}
+    while (cursor < indexedRows.length) {
+      const item = indexedRows[cursor];
+      if (pageRows.length > 0 && usedUnits + item.units > capacity) break;
+      pageRows.push(item);
+      usedUnits += item.units;
+      cursor++;
+    }
 
-function diaryIntroSheets(key) {
-  const p = state[key];
-  const total = trimmedLineCount(getRawLines(p.tasks), getRawLines(p.taskMarks));
-  const pages = Math.max(1, Math.ceil(total / TASKS_PER_PAGE));
-  return Array.from({ length: pages }, (_, i) => diaryIntroSheet(key, i));
+    if (pageIndex === 0) {
+      let nextIdx = pageRows.length ? pageRows[pageRows.length - 1].idx + 1 : 0;
+      while (usedUnits < capacity) {
+        pageRows.push({ idx: nextIdx++, num: '', text: '', mark: '', units: 1 });
+        usedUnits += 1;
+      }
+    }
+
+    const bodyHtml = pageRows.map(r => {
+      const tipText = ' title="Можно в несколько строк: Enter — перенос, Ctrl+Enter или клик вне ячейки — сохранить"';
+      return `<tr>` +
+        `<td>${r.num}</td>` +
+        `<td${editAttrs(`${key}.taskRows.${r.idx}.text`, r.text, 'text', true)}${tipText}>${esc(r.text)}</td>` +
+        `<td${editAttrs(`${key}.taskRows.${r.idx}.mark`, r.mark, 'text', true)}${tipText}>${esc(r.mark)}</td>` +
+        `</tr>`;
+    }).join('');
+
+    const instructionBlock = pageIndex === 0 ? `
+      <div class="tbl-title" style="margin-top:0">ИНСТРУКТАЖ ПО ТЕХНИКЕ БЕЗОПАСНОСТИ</div>
+      <table class="t tb">
+        <thead><tr><th>Характер инструктажа</th><th>Дата</th><th>Кто проводил инструктаж</th><th>Подпись студента</th></tr></thead>
+        <tbody>${safetyRows}</tbody>
+      </table>` : '';
+    const tasksTitle = pageIndex === 0
+      ? '<div class="tbl-title" style="margin-top:9mm">СОДЕРЖАНИЕ ИНДИВИДУАЛЬНЫХ ЗАДАНИЙ</div>'
+      : '<div class="tbl-title" style="margin-top:0">ПРОДОЛЖЕНИЕ ИНДИВИДУАЛЬНЫХ ЗАДАНИЙ</div>';
+
+    pages.push(`<section class="sheet">
+      ${instructionBlock}
+      ${tasksTitle}
+      <table class="t tasks">
+        <thead><tr><th>№ п/п</th><th>Краткое содержание индивидуальных заданий</th><th>Отметка о выполнении</th></tr></thead>
+        <tbody>${bodyHtml}</tbody>
+      </table>
+    </section>`);
+    pageIndex++;
+  }
+  return pages;
 }
 
 function diaryTimesheetSheets(key) {
@@ -742,20 +814,6 @@ function diaryTimesheetSheets(key) {
     return { idx, dateRaw, dateDisp, hoursRaw, hoursDisp };
   }
 
-  let total = 0;
-  let hasAnyHours = false;
-  for (let i = 0; i < pageCount * perPage; i++) {
-    const c = cellFor(i);
-    if (c.hoursRaw !== '') {
-      const n = Number(String(c.hoursRaw).replace(',', '.'));
-      if (Number.isFinite(n)) {
-        total += n;
-        hasAnyHours = true;
-      }
-    }
-  }
-  total = Math.round(total * 10) / 10;
-
   for (let pg = 0; pg < pageCount; pg++) {
     const base = pg * perPage;
     const body = Array.from({ length: PER }, (_, i) => {
@@ -770,23 +828,12 @@ function diaryTimesheetSheets(key) {
         `<td></td>` +
         `</tr>`;
     }).join('');
-    let totalHtml;
-    if (hasAnyHours) {
-      totalHtml = `Итого отработано: ${numRu(total)} ${plural(total, 'час', 'часа', 'часов')}`;
-      if (p.hours) {
-        totalHtml += ` (объём практики — ${esc(p.hours)} ${plural(p.hours, 'час', 'часа', 'часов')})`;
-      }
-      totalHtml += '.';
-    } else {
-      totalHtml = 'Итого отработано: ________ часов.';
-    }
     out.push(`<section class="sheet">
       <div class="tbl-title" style="margin-top:0">${pg === 0 ? 'ТАБЕЛЬ УЧЁТА ПРАКТИКИ СТУДЕНТА' : 'ПРОДОЛЖЕНИЕ ТАБЕЛЯ УЧЁТА ПРАКТИКИ'}</div>
       <table class="t timesheet2">
         <thead><tr><th>Дата</th><th>Кол-во отработанных часов</th><th>Подпись табельщика</th><th>Дата</th><th>Кол-во отработанных часов</th><th>Подпись табельщика</th></tr></thead>
         <tbody>${body}</tbody>
       </table>
-      ${pg === pageCount - 1 ? `<div class="ts-total">${totalHtml}</div>` : ''}
     </section>`);
   }
   return out;
@@ -878,12 +925,95 @@ let printAllFlag = false;
 let inlineEditEnabled = true;
 let activeEditor = null;
 
+function renderTaskList(key) {
+  const container = $(`[data-tasks-list="${key}"]`);
+  if (!container) return;
+  const rows = Array.isArray(state[key].taskRows) ? state[key].taskRows : [];
+  let seqNum = 0;
+  container.innerHTML = rows.map((row, idx) => {
+    const text = String((row && row.text) || '');
+    const mark = String((row && row.mark) || '');
+    const confirmed = Boolean(text.trim() || mark.trim());
+    const badge = confirmed ? String(++seqNum) : '·';
+    return `<div class="task-item" data-task-key="${key}" data-task-idx="${idx}">` +
+      `<span class="task-item-num">${badge}</span>` +
+      `<div class="task-item-fields">` +
+      `<textarea rows="2" data-task-field="text" placeholder="Описание задания (можно в несколько строк)">${esc(text)}</textarea>` +
+      `<input type="text" data-task-field="mark" value="${esc(mark)}" placeholder="Отметка (например, выполнено)" autocomplete="off">` +
+      `</div>` +
+      `<button class="task-item-del" type="button" data-del-task="${key}" data-del-idx="${idx}" title="Удалить задание" aria-label="Удалить задание">×</button>` +
+      `</div>`;
+  }).join('');
+}
+
+function updateTaskBadges(key) {
+  const container = $(`[data-tasks-list="${key}"]`);
+  if (!container) return;
+  const rows = Array.isArray(state[key].taskRows) ? state[key].taskRows : [];
+  let seqNum = 0;
+  $$('.task-item', container).forEach(el => {
+    const idx = Number(el.dataset.taskIdx);
+    const row = rows[idx];
+    const confirmed = row && (String(row.text || '').trim() || String(row.mark || '').trim());
+    const badgeEl = $('.task-item-num', el);
+    if (badgeEl) badgeEl.textContent = confirmed ? String(++seqNum) : '·';
+  });
+}
+
 function syncForm(skipActive = false) {
   $$('[data-bind]').forEach(el => {
     if (skipActive && el === document.activeElement) return;
     const v = getPath(state, el.dataset.bind);
     if (el.type === 'checkbox') el.checked = !!v;
     else el.value = v ?? '';
+  });
+  ['study', 'prod'].forEach(key => {
+    const container = $(`[data-tasks-list="${key}"]`);
+    if (skipActive && container && container.contains(document.activeElement)) {
+      updateTaskBadges(key);
+      return;
+    }
+    renderTaskList(key);
+  });
+}
+
+function initTaskLists() {
+  document.addEventListener('click', e => {
+    const addBtn = e.target.closest('[data-add-task]');
+    if (addBtn) {
+      const key = addBtn.dataset.addTask;
+      if (!Array.isArray(state[key].taskRows)) state[key].taskRows = [];
+      state[key].taskRows.push({ text: '', mark: '' });
+      renderTaskList(key);
+      const container = $(`[data-tasks-list="${key}"]`);
+      const lastTa = container && container.querySelector('.task-item:last-child textarea');
+      if (lastTa) lastTa.focus();
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-task]');
+    if (delBtn) {
+      const key = delBtn.dataset.delTask;
+      const idx = Number(delBtn.dataset.delIdx);
+      if (Array.isArray(state[key].taskRows) && idx >= 0 && idx < state[key].taskRows.length) {
+        state[key].taskRows.splice(idx, 1);
+        saveState();
+        renderTaskList(key);
+        render();
+      }
+    }
+  });
+  document.addEventListener('input', e => {
+    const item = e.target.closest('.task-item');
+    if (!item || !e.target.dataset.taskField) return;
+    const key = item.dataset.taskKey;
+    const idx = Number(item.dataset.taskIdx);
+    const field = e.target.dataset.taskField;
+    if (!Array.isArray(state[key].taskRows)) state[key].taskRows = [];
+    while (state[key].taskRows.length <= idx) state[key].taskRows.push({ text: '', mark: '' });
+    state[key].taskRows[idx][field] = e.target.value;
+    saveState();
+    updateTaskBadges(key);
+    scheduleRender();
   });
 }
 
@@ -981,12 +1111,16 @@ function commitInlineEdit(el, shouldRender = true) {
     }
   }
 
+  const editPath = el.dataset.edit;
+  const taskMatch = editPath.match(/^(study|prod)\.taskRows\.(\d+)\.(text|mark)$/);
   const editIndex = el.dataset.editIndex;
-  if (editIndex !== undefined) {
+  if (taskMatch) {
+    setTaskRowField(taskMatch[1], Number(taskMatch[2]), taskMatch[3], value);
+  } else if (editIndex !== undefined) {
     const preserveGaps = el.dataset.editPreserveGaps === 'true';
-    setIndexedLine(el.dataset.edit, Number(editIndex), value, preserveGaps);
+    setIndexedLine(editPath, Number(editIndex), value, preserveGaps);
   } else {
-    setPath(state, el.dataset.edit, value);
+    setPath(state, editPath, value);
   }
   saveState();
   syncForm(true);
@@ -1067,7 +1201,7 @@ function initInlineEdit() {
     if (e.key === 'Escape') {
       e.preventDefault();
       cancelInlineEdit(el);
-    } else if (e.key === 'Enter' && el.dataset.editMultiline !== 'true') {
+    } else if (e.key === 'Enter' && (el.dataset.editMultiline !== 'true' || e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       commitInlineEdit(el);
     }
@@ -1576,6 +1710,7 @@ function initUpdater() {
 function init() {
   initTabs();
   initForm();
+  initTaskLists();
   initZoom();
   initPrint();
   initReset();
