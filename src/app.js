@@ -1,0 +1,1131 @@
+'use strict';
+
+/* ======================== ДАННЫЕ ПО УМОЛЧАНИЮ ======================== */
+
+const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const LS_KEY = 'practika-konstruktor-v1';
+
+const STUDY_DIARY = [
+  'Инструктаж по технике безопасности. Ознакомление с программой практики, целями и задачами ПМ.11.',
+  'Анализ предметной области, изучение документооборота и сбор требований к базе данных.',
+  'Построение концептуальной модели данных, выделение сущностей, атрибутов и связей.',
+  'Проектирование логической модели базы данных, нормализация таблиц, определение ключей.',
+  'Установка и настройка СУБД, создание базы данных и основных таблиц.',
+  'Создание ограничений целостности, внешних ключей и индексов, заполнение справочников.',
+  'Разработка SQL-запросов, представлений и хранимых процедур для работы с данными.',
+  'Администрирование базы данных: резервное копирование, восстановление, управление правами доступа.',
+  'Настройка защиты информации и аудит доступа к базе данных.',
+  'Тестирование базы данных, исправление ошибок, оформление отчёта и дневника практики.'
+].join('\n');
+
+const PROD_DIARY = [
+  'Вводный инструктаж. Ознакомление с организацией, структурой ИТ-отдела и должностными обязанностями.',
+  'Изучение внутреннего трудового распорядка, требований охраны труда и техники безопасности.',
+  'Анализ предметной области автоматизируемого участка, сбор требований к базе данных.',
+  'Построение концептуальной и логической модели данных, проектирование ER-диаграммы.',
+  'Нормализация таблиц, определение первичных и внешних ключей, согласование структуры БД.',
+  'Создание базы данных и объектов в СУБД: таблиц, представлений, индексов, ограничений.',
+  'Разработка SQL-запросов, хранимых процедур и триггеров для обработки данных.',
+  'Разработка форм и интерфейса для работы с базой данных, подключение к СУБД.',
+  'Администрирование БД: резервное копирование, восстановление, управление пользователями и правами.',
+  'Настройка защиты информации, тестирование базы данных, оформление отчёта и дневника.'
+].join('\n');
+
+const STUDY_TASKS = [
+  'Изучить программу практики и методические указания по ПМ.11.',
+  'Проанализировать предметную область и собрать требования к базе данных.',
+  'Спроектировать концептуальную и логическую модель базы данных.',
+  'Создать базу данных и основные объекты в выбранной СУБД.',
+  'Разработать SQL-запросы, представления и хранимые процедуры.',
+  'Освоить администрирование базы данных и резервное копирование.',
+  'Настроить права доступа и защиту информации в базе данных.',
+  'Провести тестирование базы данных и исправить выявленные ошибки.',
+  'Оформить отчёт и дневник практики, сдать их руководителю.'
+].join('\n');
+
+const PROD_TASKS = [
+  'Пройти вводный инструктаж и ознакомиться с организацией.',
+  'Изучить структуру ИТ-отдела и должностные обязанности сотрудников.',
+  'Проанализировать предметную область и собрать требования к базе данных.',
+  'Спроектировать концептуальную и логическую модель базы данных.',
+  'Разработать объекты базы данных в выбранной СУБД.',
+  'Разработать SQL-запросы, представления и хранимые процедуры.',
+  'Освоить администрирование базы данных и резервное копирование.',
+  'Настроить права доступа и защиту информации.',
+  'Провести тестирование базы данных и исправить выявленные ошибки.',
+  'Оформить отчёт и дневник практики, сдать их руководителю.'
+].join('\n');
+
+const DEFAULT = {
+  student: {
+    fio: 'Панин Александр Николаевич',
+    gender: 'm',
+    course: '3',
+    group: 'Ф3.305с9-1',
+    specialty: '09.02.07 Информационные системы и программирование'
+  },
+  study: {
+    from: '2026-11-23',
+    to: '2026-12-05',
+    issueDate: '2026-11-16',
+    hours: 72,
+    weeks: 2,
+    org: 'филиал АлтГУ в г. Бийске',
+    address: '659332, Алтайский край, г. Бийск, ул. Социалистическая, 123/1',
+    supervisor: '',
+    supervisorPost: '',
+    collegeSupervisor: '',
+    grade: 'отлично',
+    level: 'высокий',
+    works: STUDY_DIARY,
+    tasks: STUDY_TASKS
+  },
+  prod: {
+    from: '2026-12-07',
+    to: '2026-12-19',
+    issueDate: '2026-11-20',
+    hours: 72,
+    weeks: 2,
+    org: 'ООО «НПП «Котельно-промышленная компания»»',
+    address: '',
+    supervisor: '',
+    supervisorPost: '',
+    collegeSupervisor: '',
+    grade: 'отлично',
+    level: 'высокий',
+    director: '',
+    directorPost: 'Директора',
+    basis: 'Устава',
+    bank: '',
+    works: PROD_DIARY,
+    tasks: PROD_TASKS
+  },
+  contract: {
+    number: '',
+    date: '2026-11-20'
+  },
+  diary: {
+    recommendations: 'За время практики обучающийся зарекомендовал себя как исполнительный и дисциплинированный практикант, способный самостоятельно решать задачи проектирования и администрирования баз данных. Рекомендуется продолжить изучение современных систем управления базами данных, языка SQL и технологий защиты информации.',
+    recsHandwrite: false
+  },
+  characteristic: {
+    extra: '',
+    hint: false,
+    handwrite: false
+  }
+};
+
+const BRANCH = {
+  directorShort: 'Кобзарь Т.А.',
+  directorFull: 'Кобзарь Татьяна Анатольевна',
+  directorFullGen: 'Кобзарь Татьяны Анатольевны',
+  position: 'и.о. директора',
+  basis: 'Положения о филиале, доверенности № 50 от 26.08.2025 г.',
+  address: '659332, Алтайский край, г. Бийск, ул. Социалистическая, 123/1',
+  phone: '8 (385-4) 24-01-47',
+  bank: 'ОТДЕЛЕНИЕ БАРНАУЛ БАНКА РОССИИ // УФК по Алтайскому краю, г. Барнаул. БИК 010173001. Единый казначейский счёт: 40102810045370000009. Казначейский счёт: 03214643000000011700.',
+  recipient: 'УФК по Алтайскому краю (филиал АлтГУ в г. Бийске, л/счёт 20176Х39710), ИНН 2225004738, КПП 220402001'
+};
+
+const STUDY_WORKS = [
+  'Ознакомление с программой практики, целями и задачами профессионального модуля ПМ.11.',
+  'Сбор, обработка и анализ информации для проектирования базы данных.',
+  'Анализ предметной области, выделение сущностей, атрибутов и связей.',
+  'Построение концептуальной и логической модели данных.',
+  'Нормализация таблиц, определение первичных и внешних ключей.',
+  'Создание базы данных и объектов в системе управления базами данных.',
+  'Разработка SQL-запросов, представлений и хранимых процедур.',
+  'Администрирование базы данных, резервное копирование и восстановление.',
+  'Настройка прав доступа, защита информации, оформление отчёта.'
+];
+
+const PROD_WORKS = [
+  'Сбор, обработка и анализ информации для проектирования базы данных.',
+  'Анализ предметной области и требований организации к базе данных.',
+  'Проектирование концептуальной и логической модели базы данных.',
+  'Разработка объектов базы данных в выбранной системе управления базами данных.',
+  'Реализация базы данных, создание таблиц, связей и ограничений целостности.',
+  'Разработка SQL-запросов, представлений, хранимых процедур и триггеров.',
+  'Администрирование базы данных, резервное копирование и восстановление.',
+  'Настройка прав доступа и защита информации в базе данных.',
+  'Тестирование базы данных, оформление отчёта и дневника практики.'
+];
+
+const OK = [
+  'ОК 1. Выбирать способы решения задач профессиональной деятельности применительно к различным контекстам',
+  'ОК 2. Использовать современные средства поиска, анализа и интерпретации информации и информационные технологии для выполнения задач профессиональной деятельности',
+  'ОК 3. Планировать и реализовывать собственное профессиональное и личностное развитие, предпринимательскую деятельность в профессиональной сфере, использовать знания по правовой и финансовой грамотности в различных жизненных ситуациях',
+  'ОК 4. Эффективно взаимодействовать и работать в коллективе и команде',
+  'ОК 5. Осуществлять устную и письменную коммуникацию на государственном языке Российской Федерации с учетом особенностей социального и культурного контекста',
+  'ОК 6. Проявлять гражданско-патриотическую позицию, демонстрировать осознанное поведение на основе традиционных российских духовно-нравственных ценностей, в том числе с учетом гармонизации межнациональных отношений, применять стандарты антикоррупционного поведения',
+  'ОК 7. Содействовать сохранению окружающей среды, ресурсосбережению, применять знания об изменении климата, принципы бережливого производства, эффективно действовать в чрезвычайных ситуациях',
+  'ОК 8. Использовать средства физической культуры для сохранения и укрепления здоровья в процессе профессиональной деятельности и поддержания необходимого уровня физической подготовленности',
+  'ОК 9. Пользоваться профессиональной документацией на государственном и иностранном языках'
+];
+
+const PK = [
+  'ПК 11.1. Осуществлять сбор, обработку и анализ информации для проектирования баз данных',
+  'ПК 11.2. Проектировать базу данных на основе анализа предметной области',
+  'ПК 11.3. Разрабатывать объекты базы данных в соответствии с результатами анализа предметной области',
+  'ПК 11.4. Реализовывать базу данных в конкретной системе управления базами данных',
+  'ПК 11.5. Администрировать базы данных',
+  'ПК 11.6. Защищать информацию в базе данных с использованием технологии защиты информации'
+];
+
+/* ======================== УТИЛИТЫ ======================== */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+
+function mergeDeep(base, extra) {
+  if (!isObj(extra)) return base;
+  Object.keys(extra).forEach(k => {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+    if (isObj(base[k]) && isObj(extra[k])) mergeDeep(base[k], extra[k]);
+    else base[k] = extra[k];
+  });
+  return base;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return clone(DEFAULT);
+    return mergeDeep(clone(DEFAULT), JSON.parse(raw));
+  } catch (e) {
+    return clone(DEFAULT);
+  }
+}
+
+let state = loadState();
+
+function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o ? o[k] : undefined), obj);
+}
+function setPath(obj, path, value) {
+  const keys = path.split('.');
+  let cur = obj;
+  keys.slice(0, -1).forEach(k => {
+    if (!isObj(cur[k])) cur[k] = {};
+    cur = cur[k];
+  });
+  cur[keys[keys.length - 1]] = value;
+}
+
+function saveState() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* предпросмотр без localStorage */ }
+}
+
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function iso(s) {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function dShort(s) {
+  const dt = iso(s);
+  if (!dt) return '__.__.____';
+  return dShortObj(dt);
+}
+
+function dShortObj(dt) {
+  return `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()}`;
+}
+
+function dLong(s, genitiveYear = false) {
+  const dt = iso(s);
+  if (!dt) return '«___» ____________ 20__ г.';
+  return `«${pad2(dt.getDate())}» ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}${genitiveYear ? ' года' : ' г.'}`;
+}
+
+function plural(n, one, few, many) {
+  n = Math.abs(Number(n)) || 0;
+  const n10 = n % 10, n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return one;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
+  return many;
+}
+
+function dateRangeText(p) {
+  return `с ${dShort(p.from)} по ${dShort(p.to)}`;
+}
+
+function academicYear(s) {
+  const dt = iso(s);
+  if (!dt) return '20__ – 20__';
+  const y = dt.getFullYear();
+  const start = dt.getMonth() >= 8 ? y : y - 1;
+  return `${start} – ${start + 1}`;
+}
+
+function workdays(from, to) {
+  const a = iso(from), b = iso(to);
+  if (!a || !b || a > b) return [];
+  const out = [];
+  const d = new Date(a);
+  while (d <= b) {
+    const w = d.getDay();
+    if (w !== 0 && w !== 6) out.push(new Date(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+
+function splitLines(s) {
+  return String(s || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+}
+
+function lowerFirst(s) {
+  s = String(s || '').trim();
+  return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+}
+
+function pickTasks(tasks, n) {
+  if (n <= 0) return [];
+  if (!tasks.length) return Array(n).fill('');
+  if (n === 1) return [tasks[0]];
+  if (tasks.length <= n) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      out.push(tasks[Math.min(tasks.length - 1, Math.floor(i * tasks.length / n))]);
+    }
+    return out;
+  }
+  const out = [tasks[0]];
+  for (let i = 1; i < n - 1; i++) {
+    out.push(tasks[Math.round(i * (tasks.length - 1) / (n - 1))]);
+  }
+  out.push(tasks[tasks.length - 1]);
+  return out;
+}
+
+function spreadHours(total, n) {
+  if (!n) return [];
+  const t = Number(total) || 0;
+  if (!t) return Array(n).fill(0);
+  const base = Math.round((t / n) * 10) / 10;
+  const arr = Array(n).fill(base);
+  const last = Math.round((t - base * (n - 1)) * 10) / 10;
+  arr[n - 1] = last;
+  return arr;
+}
+
+function numRu(n) {
+  return String(n).replace('.', ',');
+}
+
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function practiceAcc(key) { return key === 'study' ? 'учебную' : 'производственную'; }
+function practiceGen(key) { return key === 'study' ? 'учебной' : 'производственной'; }
+
+function supName(p) {
+  const post = String(p.supervisorPost || '').trim();
+  const fio = String(p.supervisor || '').trim();
+  if (post && fio) return `${post}, ${fio}`;
+  return fio || post || '';
+}
+
+function orgText(p) {
+  return p.org || '____________________________________________________________';
+}
+function addressText(p) {
+  return p.address || '____________________________________________________________';
+}
+function bankText(p) {
+  return p.bank || '____________________________________________________________';
+}
+function directorRep(p) {
+  const post = p.directorPost ? lowerFirst(p.directorPost) : '';
+  const fio = String(p.director || '').trim();
+  if (post && fio) return `в лице ${post} ${fio}`;
+  if (fio) return `в лице ${fio}`;
+  return 'в лице ____________________________________________';
+}
+
+/* ======================== ОБЩИЕ БЛОКИ БЛАНКОВ ======================== */
+
+function docHead() {
+  return `<div class="doc-head">
+    <div>Министерство науки и высшего образования Российской Федерации</div>
+    <div class="l2">филиал федерального государственного бюджетного образовательного учреждения</div>
+    <div>высшего образования «Алтайский государственный университет» в г. Бийске</div>
+  </div>`;
+}
+
+function field(label, value, caption = '') {
+  const v = (value === undefined || value === null || value === '') ? '&nbsp;' : esc(value);
+  return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="fvalue">${v}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
+}
+
+function fieldHtml(label, html, caption = '') {
+  return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="fvalue fvalue--bare">${html || '&nbsp;'}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
+}
+
+function rl(n) {
+  return Array.from({ length: n }, () => '<div class="rl"></div>').join('');
+}
+
+function levelCells(level) {
+  return ['низкий', 'средний', 'высокий'].map(l =>
+    `<td class="lvl"><span class="cbox">${l === level ? '<svg class="tick-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>' : ''}</span>${l}</td>`
+  ).join('');
+}
+
+/* ======================== НАПРАВЛЕНИЕ ======================== */
+
+function renderDirection(key) {
+  const p = state[key];
+  const title = key === 'study' ? 'НАПРАВЛЕНИЕ НА УЧЕБНУЮ ПРАКТИКУ' : 'НАПРАВЛЕНИЕ НА ПРОИЗВОДСТВЕННУЮ ПРАКТИКУ';
+  const sub = key === 'prod' ? '(ПО ПРОФИЛЮ СПЕЦИАЛЬНОСТИ)' : '';
+  const spec = `${state.student.specialty}${state.student.group ? ', группа ' + state.student.group : ''}`;
+  const sup = supName(p);
+  const appointed = [p.supervisor, p.supervisorPost].filter(x => String(x || '').trim()).join(', ');
+  const dur = `<span class="finline">${esc(p.weeks || '__')}</span> <span class="fcap-i">(недель)</span>&nbsp;&nbsp;<span class="finline">${esc(p.hours || '__')}</span> <span class="fcap-i">(часов)</span>`;
+
+  return `
+  <section class="sheet dir-page">
+    ${docHead()}
+    <div class="doc-title">${title}</div>
+    ${sub ? `<div class="doc-subtitle">${sub}</div>` : ''}
+    <div class="form-block">
+      ${field('Студент', state.student.fio, '(фамилия, имя, отчество)')}
+      ${field('Курс', state.student.course)}
+      ${field('Специальность, № группы', spec)}
+      ${field('Место прохождения практики', p.org)}
+      ${field('Адрес', p.address)}
+      ${fieldHtml('Продолжительность практики', dur)}
+      ${field('Сроки практики', dateRangeText(p))}
+      ${field('Руководитель практики', sup)}
+    </div>
+    <div class="director-row">
+      <span>/ Директор</span><span class="sig-line"></span><span class="fio-line">${esc(BRANCH.directorShort)}</span>
+    </div>
+    <div class="director-caps"><span></span><span>(подпись)</span><span>(Ф.И.О.)</span></div>
+    <div class="mp-date"><span>М.П.</span><span class="date">${dLong(p.issueDate)}</span></div>
+
+    <div class="dates-title">ДАТЫ ПРОХОЖДЕНИЯ ПРАКТИКИ</div>
+    ${field('Прибыл на место практики', dLong(p.from))}
+    <div class="stamp-row">
+      <span>Печать</span><span class="sig-line"></span><span class="fio-line"></span>
+    </div>
+    <div class="stamp-caps"><span></span><span>(подпись)</span><span>(Ф.И.О.)</span></div>
+    ${field('Назначен', appointed, '(рабочее место, должность)')}
+    ${field('Приступил к работе', dLong(p.from))}
+    ${field('Откомандирован в филиал АлтГУ в г. Бийске', dLong(p.to))}
+    <div class="stamp-row">
+      <span>Печать</span><span class="sig-line"></span><span class="fio-line"></span>
+    </div>
+    <div class="stamp-caps"><span></span><span>(подпись)</span><span>(Ф.И.О.)</span></div>
+  </section>`;
+}
+
+/* ======================== АТТЕСТАЦИОННЫЙ ЛИСТ ======================== */
+
+function renderAttestation(key) {
+  const p = state[key];
+  const female = state.student.gender === 'f';
+  const works = key === 'study' ? STUDY_WORKS : PROD_WORKS;
+  const dataRows = works.map((w, i) =>
+    `<tr><td>${i + 1}. ${esc(w)}</td><td>соответствует требованиям</td></tr>`
+  );
+  while (dataRows.length < 16) dataRows.push('<tr><td></td><td></td></tr>');
+  const rows = dataRows.join('');
+  const okAll = OK.map(t => `<tr><td class="comp-name">${esc(t)}</td>${levelCells(p.level)}</tr>`);
+  const okRows = okAll.slice(0, 5).join('');
+  const okRowsCont = okAll.slice(5).join('');
+  const pkRows = PK.map(t => `<tr><td class="comp-name">${esc(t)}</td>${levelCells(p.level)}</tr>`).join('');
+
+  return `
+  <section class="sheet sheet--att">
+    <div class="att-title">АТТЕСТАЦИОННЫЙ ЛИСТ ПО ПРАКТИКЕ</div>
+    <div class="att-fio">${esc(state.student.fio)}</div>
+    <div class="att-cap">(ФИО)</div>
+    <p class="att-p flush">${female ? 'студентка' : 'студент'} ${esc(state.student.course)} курса специальности СПО ${esc(state.student.specialty)}</p>
+    <p class="att-p">успешно ${female ? 'прошла' : 'прошел'} ${practiceAcc(key)} практику по профессиональному модулю: ПМ.11 Разработка, администрирование и защита баз данных в объеме ${esc(p.hours)} часов (${esc(p.weeks)} ${plural(p.weeks, 'неделя', 'недели', 'недель')}) с ${dLong(p.from)} по ${dLong(p.to)}</p>
+    <p class="att-p">в организации ${esc(orgText(p))}</p>
+    <div class="att-cap left">(наименование)</div>
+    <p class="att-p">${esc(addressText(p))}</p>
+    <div class="att-cap left">(юридический адрес)</div>
+    <div class="tbl-title">Виды и качество выполнения работ</div>
+    <table class="t att-works">
+      <thead><tr><th>Виды и объем работ, выполненных студентом во время практики</th><th>Качество выполнения в соответствии с технологией и (или) требованиями организации, в которой проходила практика</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="tbl-title">В ходе практики освоены общие компетенции</div>
+    <table class="t comp">
+      <thead><tr><th class="comp-name">Компетенция</th><th class="lvl-h" colspan="3">Уровень усвоения компетенции</th></tr></thead>
+      <tbody>${okRows}</tbody>
+    </table>
+  </section>
+
+  <section class="sheet sheet--att">
+    <table class="t comp comp-cont">
+      <tbody>${okRowsCont}</tbody>
+    </table>
+    <div class="tbl-title">В ходе практики освоены профессиональные компетенции</div>
+    <table class="t comp">
+      <thead><tr><th class="comp-name">Компетенция</th><th class="lvl-h" colspan="3">Уровень усвоения компетенции</th></tr></thead>
+      <tbody>${pkRows}</tbody>
+    </table>
+    <div class="att-result">
+      <div class="res-label">Результат выполнения заданий в ходе практики</div>
+      <div class="res-wrap"><div class="res-line">${esc(p.grade)}</div><div class="res-cap">(отлично, хорошо, удовлетворительно)</div></div>
+    </div>
+    <div class="att-sign-grid">
+      <div>
+        <div class="att-sign-label">Руководитель практики от образовательной организации</div>
+        <div class="att-sign-line">____________________ / ${esc(p.collegeSupervisor || '__________________')} /</div>
+        <div class="att-sign-cap">(подпись) (Ф.И.О.)</div>
+      </div>
+      <div>
+        <div class="att-sign-label">Руководитель практики от организации</div>
+        <div class="att-sign-line">____________________ / ${esc(p.supervisor || '__________________')} /</div>
+        <div class="att-sign-cap">(должность) М.П.</div>
+      </div>
+    </div>
+    <div class="att-date">Дата ${dLong(p.to)}</div>
+  </section>`;
+}
+
+/* ======================== ДОГОВОР ======================== */
+
+function renderContract() {
+  const p = state.prod;
+  const num = state.contract.number ? esc(state.contract.number) : '____';
+  const date = dLong(state.contract.date);
+  const org = esc(orgText(p));
+  const addr = esc(addressText(p));
+  const bank = esc(bankText(p));
+  const director = p.director ? esc(p.director) : '____________________________';
+  const basis = p.basis ? esc(p.basis) : '____________________';
+
+  return `
+  <section class="sheet sheet--contract contract">
+    <div class="contract-title">Д О Г О В О Р № ${num}</div>
+    <div class="contract-sub">О ПРОВЕДЕНИИ ПРАКТИЧЕСКОЙ ПОДГОТОВКИ (ПРАКТИКИ)<br>ОБУЧАЮЩИХСЯ ФИЛИАЛА АЛТГУ В Г. БИЙСКЕ</div>
+    <div class="contract-meta"><span>г. Бийск</span><span>${date}</span></div>
+
+    <p>Филиал федерального государственного бюджетного образовательного учреждения высшего образования «Алтайский государственный университет» в г. Бийске (сокращенное наименование – филиал АлтГУ в г. Бийске), в лице ${esc(BRANCH.position)} ${esc(BRANCH.directorFullGen)}, действующего на основании ${esc(BRANCH.basis)}, именуемый в дальнейшем «Филиал», с одной стороны, и ${org}, ${esc(directorRep(p))}, действующего на основании ${basis}, именуемая в дальнейшем «Профильная организация», с другой стороны,</p>
+    <p>в соответствии с Федеральным законом «Об образовании в Российской Федерации» от 29 декабря 2012 г. № 273-ФЗ, «Трудовым кодексом РФ» от 30 декабря 2001 г. № 197-ФЗ, Приказом Министерства науки и высшего образования Российской Федерации / Министерства просвещения Российской Федерации от 05.08.2020 г. № 885 / 390 «О практической подготовке обучающихся» заключили настоящий договор о нижеследующем:</p>
+
+    <h2>1. Предмет договора</h2>
+    <p class="clause">1.1. Предметом настоящего Договора является организация практической подготовки обучающихся (далее – практики).</p>
+    <p class="clause">1.2. Профильная организация обязуется предоставить в соответствии с календарным учебным графиком на текущий учебный год и программой практики, предусмотренной программой подготовки специалистов среднего звена, разработанной на основе федерального государственного образовательного стандарта по специальности ${esc(state.student.specialty)}, места для прохождения производственной практики обучающихся Филиала для обеспечения непрерывности и последовательности овладения обучающимися профессиональными компетенциями в соответствии с требованиями к уровню подготовки обучающегося.</p>
+
+    <h2>2. Обязанности профильной организации</h2>
+    <p class="clause">2.1. Предоставить Филиалу в соответствии с прилагаемым календарным учебным графиком помещения и рабочие места для проведения практики обучающихся.</p>
+    <p class="clause nojust">2.2. Реализация компонентов образовательной программы осуществляется в помещениях Профильной организации по адресу: ${addr}.</p>
+    <p class="clause">2.3. Обеспечить обучающимся безопасные условия для прохождения практики, отвечающие санитарным правилам и требованиям охраны труда на каждом рабочем месте. Проводить обязательные инструктажи обучающихся по ознакомлению с требованиями охраны труда, техники безопасности, пожарной безопасности и санитарно-эпидемиологических правил и гигиенических нормативов, а также правилами внутреннего трудового распорядка с оформлением установленной документации, в необходимых случаях проводить обучение безопасным методам работы.</p>
+    <p class="clause">2.4. Расследовать и учитывать несчастные случаи, если они произойдут с обучающимися в период практики в организации, в соответствии с Положением о расследовании и учете несчастных случаев на производстве.</p>
+    <p class="clause">2.5. Создать необходимые условия для выполнения обучающимися программы практики, предоставить оборудование и технические средства обучения в объеме, позволяющем выполнять определенные виды работ, связанные с будущей профессиональной деятельностью обучающихся.</p><p class="clause">2.6. Назначить из числа квалифицированных работников организации ответственное лицо, соответствующее требованиям трудового законодательства Российской Федерации о допуске к педагогической деятельности, которое обеспечивает организацию практики. При смене ответственного лица в 3-дневный срок сообщить об этом Филиалу.</p>
+    <p class="clause">2.7. О всех случаях нарушения обучающимися трудовой дисциплины и правил внутреннего распорядка организации сообщать в Филиал.</p>
+    <p class="clause">2.8. По окончании практики дать характеристику на каждого обучающегося-практиканта с отражением качества подготовленного им отчета.</p>
+
+    <h2>3. Обязанности филиала</h2>
+    <p class="clause">3.1. Не позднее чем за 10 рабочих дней до начала представить в Профильную организацию поименные списки обучающихся, программу практики и график прохождения практики.</p>
+    <p class="clause">3.2. Направить в организацию обучающихся в сроки, предусмотренные календарным учебным графиком.</p>
+    <p class="clause">3.3. Назначить в качестве руководителей практики наиболее квалифицированных преподавателей.</p>
+  </section>
+
+  <section class="sheet sheet--contract contract">
+    <p class="clause">3.4. Оказывать методическую помощь обучающимся при выполнении ими заданий, предусмотренных программой практики, а также при сборе материалов к выпускной квалификационной работе в ходе преддипломной практики.</p>
+    <p class="clause">3.5. Осуществлять контроль за соблюдением сроков проведения практики и соответствием ее содержания требованиям, установленным основной профессиональной образовательной программой.</p>
+    <p class="clause">3.6. Обеспечить соблюдение обучающимися трудовой дисциплины и правил внутреннего трудового распорядка, обязательных для работников данной Организации.</p>
+    <p class="clause">3.7. Расследовать и учитывать несчастные случаи, если они произойдут с обучающимися в период прохождения практики.</p>
+    <p class="clause">3.8. Оценивать результаты прохождения практики обучающимися.</p>
+
+    <h2>4. Ответственность сторон за невыполнение договора</h2>
+    <p class="clause">4.1. Стороны несут ответственность за невыполнение возложенных на них обязанностей по организации и проведению практики обучающихся в соответствии с Трудовым кодексом РФ, Положениями о практике обучающихся, осваивающих основные профессиональные образовательные программы высшего образования и среднего профессионального образования, и действующими Правилами по технике безопасности.</p>
+    <p class="clause">4.2. Все споры, возникающие между сторонами по настоящему договору, разрешаются в установленном порядке.</p>
+
+    <h2>5. Порядок исполнения договора</h2>
+    <p class="clause">5.1. Договор составлен в двух экземплярах, имеющих равную юридическую силу, по одному экземпляру для каждой из сторон.</p>
+    <p class="clause">5.2. Стороны вправе расторгнуть договор досрочно по их взаимному согласию, на что составляется дополнительное соглашение к настоящему договору.</p>
+    <p class="clause">5.3. Настоящий договор действует с ${dLong(state.contract.date)} по ${dLong(p.to)}.</p>
+
+    <h2>6. Дополнительные условия</h2>
+    <div class="contract-blank"></div>
+    <div class="contract-blank"></div>
+    <div class="contract-blank"></div><h2 class="addr-title">7. ЮРИДИЧЕСКИЙ АДРЕС</h2>
+    <table class="sign-table">
+      <tr>
+        <td>
+          <div class="org-name">Филиал АлтГУ в г. Бийске</div>
+          <div>Адрес: ${esc(BRANCH.address)}</div>
+          <div>Тел./факс: ${esc(BRANCH.phone)}</div>
+          <div class="small" style="margin-top:2mm">Банк получателя: ${esc(BRANCH.bank)}</div>
+          <div class="small">Получатель: ${esc(BRANCH.recipient)}</div>
+          <div class="sign-block">
+            <div class="role">${esc(BRANCH.position.charAt(0).toUpperCase() + BRANCH.position.slice(1))}</div>
+            <div class="line"><span class="ln"></span><span>/ ${esc(BRANCH.directorShort)} /</span></div>
+            <div class="cap">(подпись)</div>
+            <div class="mp">М.П.</div>
+          </div>
+        </td>
+        <td>
+          <div class="org-name">${org}</div>
+          <div>Адрес: ${addr}</div>
+          <div class="small" style="margin-top:2mm">Банковские реквизиты: ${bank}</div>
+          <div class="sign-block">
+            <div class="role">Руководитель</div>
+            <div class="line"><span class="ln"></span><span>/ ${director} /</span></div>
+            <div class="cap">(подпись) (Ф.И.О.)</div>
+            <div class="mp">М.П.</div>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </section>`;
+}
+
+/* ======================== ХАРАКТЕРИСТИКА ======================== */
+
+function buildCharacteristic(key) {
+  const p = state[key];
+  const f = state.student.gender === 'f';
+  const fio = state.student.fio || '________________________';
+  const spec = state.student.specialty || '________________________';
+  const org = orgText(p);
+  const paras = [];
+
+  paras.push(`${f ? 'Студентка' : 'Студент'} ${fio}, ${f ? 'обучающаяся' : 'обучающийся'} по специальности ${spec}, ${f ? 'проходила' : 'проходил'} ${practiceAcc(key)} практику с ${dLong(p.from)} по ${dLong(p.to)} в организации ${org}.`);
+  paras.push(`За время прохождения практики ${f ? 'показала' : 'показал'} себя ${f ? 'активной, дисциплинированной и ответственной сотрудницей' : 'активным, дисциплинированным и ответственным сотрудником'}, ${f ? 'умеющей' : 'умеющим'} использовать теоретические знания для решения профессиональных задач.`);
+  paras.push(`В ходе практики ${f ? 'освоила' : 'освоил'} проектирование реляционных баз данных, разработку объектов базы данных, составление SQL-запросов, администрирование и защиту информации.`);
+  paras.push(`В период прохождения практики ${fio} ${f ? 'показала' : 'показал'} себя с лучшей стороны. В коллективе ${f ? 'вела' : 'вёл'} себя вежливо, ${f ? 'дисциплинирована' : 'дисциплинирован'}.`);
+
+  const extra = String(state.characteristic.extra || '').trim();
+  if (extra) paras.push(extra);
+
+  paras.push(`По результатам ${practiceGen(key)} практики ${fio} заслуживает оценку «${p.grade}».`);
+  return paras;
+}
+
+const CHAR_HINT = 'Навыки студента, объем выполненных работ, деловые качества, активность, дисциплина, участие в общественной работе предприятия и т.п.';
+
+function characteristicInner(key) {
+  if (state.characteristic.handwrite) {
+    return `<div class="char-hint">${CHAR_HINT}</div><div class="ruled">${rl(18)}</div>`;
+  }
+  const paras = buildCharacteristic(key);
+  const hint = state.characteristic.hint ? `<div class="char-hint">${CHAR_HINT}</div>` : '';
+  return `${hint}<div class="char">${paras.map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
+}
+
+function characteristicSignature(key, pushBottom = false) {
+  const p = state[key];
+  return `<div class="char-sign${pushBottom ? ' push' : ''}">
+    <div class="sig-top"></div>
+    <div class="char-sign-row"><span>Подпись руководителя практики${key === 'prod' ? ' от предприятия' : ''}</span><span class="sig"></span><span>${esc(p.supervisor || '')}</span></div>
+    <div class="char-stamp">Печать</div>
+  </div>`;
+}
+
+function renderCharacteristic(key) {
+  return `<section class="sheet sheet--char">
+    <div class="char-title">ХАРАКТЕРИСТИКА СТУДЕНТА ЗА ВРЕМЯ ПРАКТИКИ</div>
+    ${characteristicInner(key)}
+    ${characteristicSignature(key, true)}
+  </section>`;
+}
+
+function recSignature(key) {
+  return `<div class="rec-sign"><span>Подпись руководителя практики</span><span class="sig"></span><span>${esc(state[key].supervisor || '')}</span></div>`;
+}
+
+function recommendationsInner(key, lineCount) {
+  if (state.diary.recsHandwrite) {
+    return `<div class="ruled">${rl(lineCount)}</div>${recSignature(key)}`;
+  }
+  const recs = splitLines(state.diary.recommendations);
+  const html = (recs.length ? recs : ['']).map(x => `<p>${esc(x)}</p>`).join('');
+  return `<div class="char">${html}</div>${recSignature(key)}`;
+}
+
+function renderRecommendations(key) {
+  return `<section class="sheet sheet--rec">
+    <div class="char-title">РЕКОМЕНДАЦИИ РУКОВОДИТЕЛЯ ПРАКТИКИ</div>
+    ${recommendationsInner(key, 24)}
+  </section>`;
+}
+
+/* ======================== ДНЕВНИК ======================== */
+
+function diaryTitleSheet(key) {
+  const p = state[key];
+  const course = state.student.course || '';
+  const group = state.student.group || '';
+  return `<section class="sheet diary-title-page">
+    <div class="diary-ministry">МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РФ<br>ФИЛИАЛ ФГБОУ ВО «АЛТАЙСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ» В Г. БИЙСКЕ</div>
+    <div class="diary-center">
+      <div class="diary-word">ДНЕВНИК</div>
+      <div class="diary-pre">по <span class="dd">${esc(practiceGen(key))}</span> практике</div>
+      <div class="diary-fio"><span class="dd dd-fio">${esc(state.student.fio)}</span></div>
+      <div class="diary-cap">(ФИО студента)</div>
+      <div class="diary-line">студента <span class="dd dd-mid">${esc(course)}</span> курса <span class="dd dd-mid">${esc(group)}</span> группы</div>
+      <div class="diary-spec">по специальности <span class="dd">${esc(state.student.specialty)}</span></div>
+    </div>
+    <div class="diary-bottom">
+      <div>за ${academicYear(p.from)} учебный год</div>
+      <div class="diary-report">Отчет представлен ${dShort(p.to)} г.</div>
+      <div class="diary-accept">Принял ______________</div>
+      <div class="diary-cap">подпись</div>
+    </div>
+  </section>`;
+}
+
+function diaryIntroSheet(key, taskPage = null, pageIndex = 0) {
+  const p = state[key];
+  const days = workdays(p.from, p.to);
+  const d1 = days[0] ? dShortObj(days[0]) : '__.__.____';
+  const d2 = days[1] ? dShortObj(days[1]) : '__.__.____';
+  const midIndex = days.length ? Math.min(days.length - 1, Math.max(2, Math.floor(days.length / 2))) : 0;
+  const mid = days.length ? days[midIndex] : null;
+  const d3 = mid ? dShortObj(mid) : '__.__.____';
+  const who = supName(p);
+
+  const instr = [
+    ['Вводный инструктаж', d1],
+    ['Повторный инструктаж на рабочем месте', d2],
+    ['Повторный инструктаж, связанный с переменой рабочего места', d3]
+  ];
+
+  const allTasks = splitLines(p.tasks);
+  const tasks = taskPage || (allTasks.length ? allTasks : ['']);
+  const taskStart = pageIndex * 17;
+  const taskData = tasks.map((t, i) =>
+    `<tr><td>${taskStart + i + 1}</td><td>${esc(t)}</td><td>выполнено</td></tr>`
+  );
+  while (taskData.length < 17) taskData.push('<tr><td></td><td></td><td></td></tr>');
+  const taskRows = taskData.join('');
+  const instructionBlock = pageIndex === 0 ? `
+    <div class="tbl-title" style="margin-top:0">ИНСТРУКТАЖ ПО ТЕХНИКЕ БЕЗОПАСНОСТИ</div>
+    <table class="t tb">
+      <thead><tr><th>Характер инструктажа</th><th>Дата</th><th>Кто проводил инструктаж</th><th>Подпись студента</th></tr></thead>
+      <tbody>${instr.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${esc(who)}</td><td></td></tr>`).join('')}</tbody>
+    </table>` : '';
+  const tasksTitle = pageIndex === 0
+    ? '<div class="tbl-title" style="margin-top:9mm">СОДЕРЖАНИЕ ИНДИВИДУАЛЬНЫХ ЗАДАНИЙ</div>'
+    : '<div class="tbl-title" style="margin-top:0">ПРОДОЛЖЕНИЕ ИНДИВИДУАЛЬНЫХ ЗАДАНИЙ</div>';
+
+  return `<section class="sheet">
+    ${instructionBlock}
+    ${tasksTitle}
+    <table class="t tasks">
+      <thead><tr><th>№ п/п</th><th>Краткое содержание индивидуальных заданий</th><th>Отметка о выполнении</th></tr></thead>
+      <tbody>${taskRows}</tbody>
+    </table>
+  </section>`;
+}
+
+function diaryIntroSheets(key) {
+  const tasks = splitLines(state[key].tasks);
+  const pages = Math.max(1, Math.ceil(tasks.length / 17));
+  return Array.from({ length: pages }, (_, i) => {
+    const pageTasks = tasks.length ? tasks.slice(i * 17, (i + 1) * 17) : [''];
+    return diaryIntroSheet(key, pageTasks, i);
+  });
+}
+
+function diaryTimesheetSheets(key) {
+  const p = state[key];
+  const days = workdays(p.from, p.to);
+  const hours = spreadHours(p.hours, days.length);
+  const rows = days.map((d, i) => ({ date: d, hours: hours[i] }));
+  const total = Math.round(rows.reduce((s, r) => s + Number(r.hours || 0), 0) * 10) / 10;
+  const PER = 19;
+  const perPage = PER * 2;
+  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+  const out = [];
+
+  for (let pg = 0; pg < pageCount; pg++) {
+    const slice = rows.slice(pg * perPage, (pg + 1) * perPage);
+    const body = Array.from({ length: PER }, (_, i) => {
+      const L = slice[i * 2];
+      const R = slice[i * 2 + 1];
+      return `<tr>` +
+        `<td>${L ? dShortObj(L.date) : ''}</td><td>${L ? numRu(L.hours) : ''}</td><td></td>` +
+        `<td>${R ? dShortObj(R.date) : ''}</td><td>${R ? numRu(R.hours) : ''}</td><td></td>` +
+        `</tr>`;
+    }).join('');
+    out.push(`<section class="sheet">
+      <div class="tbl-title" style="margin-top:0">${pg === 0 ? 'ТАБЕЛЬ УЧЁТА ПРАКТИКИ СТУДЕНТА' : 'ПРОДОЛЖЕНИЕ ТАБЕЛЯ УЧЁТА ПРАКТИКИ'}</div>
+      <table class="t timesheet2">
+        <thead><tr><th>Дата</th><th>Кол-во отработанных часов</th><th>Подпись табельщика</th><th>Дата</th><th>Кол-во отработанных часов</th><th>Подпись табельщика</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+      ${pg === pageCount - 1 ? `<div class="ts-total">Итого отработано: ${numRu(total)} ${plural(total, 'час', 'часа', 'часов')} (объём практики — ${esc(p.hours)} ${plural(p.hours, 'час', 'часа', 'часов')}).</div>` : ''}
+    </section>`);
+  }
+  return out;
+}
+
+function diaryEntrySheets(key) {
+  const p = state[key];
+  const days = workdays(p.from, p.to);
+  const works = pickTasks(splitLines(p.works), days.length);
+  const rows = days.map((d, i) => ({ date: d, task: works[i] || '' }));
+  const parts = chunk(rows, 16);
+  if (!parts.length) parts.push([]);
+
+  return parts.map((part, idx) => {
+    const body = part.length
+      ? part.map(r => `<tr><td>${dShortObj(r.date)}</td><td>${esc(r.task)}</td><td></td></tr>`).join('')
+      : Array(16).fill('<tr><td></td><td></td><td></td></tr>').join('');
+    return `<section class="sheet">
+      <div class="tbl-title" style="margin-top:0">${idx === 0 ? 'ДНЕВНИК ПРОХОЖДЕНИЯ ПРАКТИКИ' : 'ПРОДОЛЖЕНИЕ ДНЕВНИКА ПРОХОЖДЕНИЯ ПРАКТИКИ'}</div>
+      <table class="t diary-table">
+        <thead><tr><th>Дата</th><th>Описание выполненных работ</th><th>Отметка руководителя практики от организации</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </section>`;
+  });
+}
+
+function diaryCharacteristicSheet(key) {
+  return `<section class="sheet">
+    <div class="char-title">ХАРАКТЕРИСТИКА СТУДЕНТА ЗА ВРЕМЯ ПРАКТИКИ</div>
+    ${characteristicInner(key)}
+    ${characteristicSignature(key)}
+  </section>`;
+}
+
+function diaryRecommendationsSheet(key) {
+  return `<section class="sheet">
+    <div class="char-title">РЕКОМЕНДАЦИИ РУКОВОДИТЕЛЯ ПРАКТИКИ</div>
+    ${recommendationsInner(key, 24)}
+  </section>`;
+}
+
+function renderDiary(key) {
+  return [
+    diaryTitleSheet(key),
+    ...diaryIntroSheets(key),
+    ...diaryTimesheetSheets(key),
+    ...diaryEntrySheets(key),
+    diaryCharacteristicSheet(key),
+    diaryRecommendationsSheet(key)
+  ].join('');
+}
+
+/* ======================== РЕЕСТР ДОКУМЕНТОВ ======================== */
+
+const DOCS = {
+  'study-napr': { label: 'Направление · учебная практика', render: () => renderDirection('study') },
+  'study-att': { label: 'Аттестационный лист · учебная практика', render: () => renderAttestation('study') },
+  'study-diary': { label: 'Дневник · учебная практика', render: () => renderDiary('study') },
+  'study-char': { label: 'Характеристика · учебная практика', render: () => renderCharacteristic('study') },
+  'prod-napr': { label: 'Направление · производственная практика', render: () => renderDirection('prod') },
+  'prod-contract': { label: 'Договор о практической подготовке', render: () => renderContract() },
+  'prod-att': { label: 'Аттестационный лист · производственная практика', render: () => renderAttestation('prod') },
+  'prod-diary': { label: 'Дневник · производственная практика', render: () => renderDiary('prod') },
+  'prod-char': { label: 'Характеристика · производственная практика', render: () => renderCharacteristic('prod') },
+  'study-rec': { label: 'Рекомендации · учебная практика', render: () => renderRecommendations('study') },
+  'prod-rec': { label: 'Рекомендации · производственная практика', render: () => renderRecommendations('prod') }
+};
+
+const ALL_DOCS = ['study-napr', 'study-att', 'study-diary', 'study-char', 'study-rec', 'prod-napr', 'prod-contract', 'prod-att', 'prod-diary', 'prod-char', 'prod-rec'];
+
+/* ======================== ЛОГИКА ИНТЕРФЕЙСА ======================== */
+
+let currentDoc = 'prod-napr';
+let zoom = 0.75;
+let fitZoom = true;
+let renderTimer = null;
+let resetArmed = false;
+let printAllFlag = false;
+
+function syncForm() {
+  $$('[data-bind]').forEach(el => {
+    const v = getPath(state, el.dataset.bind);
+    if (el.type === 'checkbox') el.checked = !!v;
+    else el.value = v ?? '';
+  });
+}
+
+function updateValidation() {
+  const msgs = [];
+  [['study', 'Учебная'], ['prod', 'Производственная']].forEach(([k, name]) => {
+    const p = state[k];
+    if (p.from && p.to) {
+      if (p.from > p.to) msgs.push(`${name} практика: дата начала позже даты окончания.`);
+      else if (!workdays(p.from, p.to).length) msgs.push(`${name} практика: в выбранном периоде нет рабочих дней.`);
+    }
+  });
+  const box = $('#validation');
+  if (!box) return;
+  box.hidden = !msgs.length;
+  box.textContent = msgs.join(' ');
+}
+
+
+function render() {
+  const doc = DOCS[currentDoc];
+  const view = $('#doc-view');
+  view.innerHTML = doc.render();
+  $('#doc-label').textContent = doc.label;
+  const sheets = Array.from(view.querySelectorAll('.sheet'));
+  const pages = sheets.length;
+  let over = false;
+  sheets.forEach(s => {
+    const isOver = s.offsetHeight > 1124 || s.scrollHeight > s.offsetHeight + 1;
+    s.classList.toggle('over', isOver);
+    if (isOver) over = true;
+  });
+  $('#page-count').textContent = `${pages} ${plural(pages, 'страница', 'страницы', 'страниц')}${over ? ' · переполнение' : ''}`;
+  updateValidation();
+}
+
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 120);
+}
+
+function setDoc(id, updateTabs = true) {
+  if (!DOCS[id]) return;
+  currentDoc = id;
+  if (updateTabs) {
+    $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.doc === id));
+  }
+  render();
+}
+
+function applyZoom() {
+  const stage = $('#stage');
+  const view = $('#doc-view');
+  if (!stage || !view) return;
+  if (fitZoom) {
+    const w = stage.clientWidth - 44;
+    const sheetW = 210 * 96 / 25.4;
+    zoom = Math.min(1.3, Math.max(0.28, w / sheetW));
+  }
+  view.style.zoom = zoom;
+  $('#zoom-label').textContent = `${Math.round(zoom * 100)}%`;
+}
+
+function toast(msg) {
+  const box = $('#toast');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  box.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 250);
+  }, 4200);
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function exportJSON() {
+  const payload = {
+    format: 'practika-pm11',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    state
+  };
+  const day = new Date().toISOString().slice(0, 10);
+  downloadFile(`practika-pm11-backup-${day}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  toast('Резервная копия данных скачана в JSON.');
+}
+
+function exportHTML() {
+  const doc = DOCS[currentDoc];
+  const css = $('style').textContent;
+  const html = `<!doctype html>\n<html lang="ru">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(doc.label)}</title>\n<style>${css}</style>\n</head>\n<body class="test-print">\n<div id="print-root">${doc.render()}</div>\n</body>\n</html>`;
+  downloadFile(`practika-pm11-${currentDoc}.html`, html, 'text/html;charset=utf-8');
+  toast('HTML-файл текущего документа скачан.');
+}
+
+function importJSON(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      const incoming = parsed && isObj(parsed.state) ? parsed.state : parsed;
+      if (!isObj(incoming) || !isObj(incoming.student) || !isObj(incoming.study) || !isObj(incoming.prod)) {
+        throw new Error('invalid backup');
+      }
+      state = mergeDeep(clone(DEFAULT), incoming);
+      saveState();
+      syncForm();
+      render();
+      toast('Резервная копия загружена и применена.');
+    } catch (e) {
+      toast('Не удалось загрузить JSON: файл повреждён или имеет неправильный формат.');
+    }
+  };
+  reader.onerror = () => toast('Не удалось прочитать JSON-файл.');
+  reader.readAsText(file);
+}
+
+function initExport() {
+  $('#btn-export-json').addEventListener('click', exportJSON);
+  $('#btn-export-html').addEventListener('click', exportHTML);
+  $('#btn-export-pdf').addEventListener('click', () => doPrint(false));
+  $('#btn-export-pdf-all').addEventListener('click', () => doPrint(true));
+  $('#import-json').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    importJSON(file);
+    e.target.value = '';
+  });
+}
+
+function buildPrint(ids) {
+  $('#print-root').innerHTML = ids.map(id => DOCS[id].render()).join('');
+}
+
+function doPrint(all) {
+  printAllFlag = !!all;
+  buildPrint(printAllFlag ? ALL_DOCS : [currentDoc]);
+  if (window.self !== window.top) {
+    toast('Если диалог печати не открылся, скачайте файл и откройте его в браузере.');
+  }
+  setTimeout(() => {
+    try { window.print(); } catch (e) { toast('Не удалось открыть печать. Скачайте файл и откройте его в браузере.'); }
+  }, 80);
+}
+
+function initTabs() {
+  $$('.tab').forEach(btn => btn.addEventListener('click', () => setDoc(btn.dataset.doc)));
+}
+
+function initForm() {
+  const handler = e => {
+    const el = e.target.closest('[data-bind]');
+    if (!el) return;
+    const value = el.type === 'checkbox' ? el.checked : el.value;
+    setPath(state, el.dataset.bind, value);
+    saveState();
+    scheduleRender();
+  };
+  document.addEventListener('input', handler);
+  document.addEventListener('change', handler);
+}
+
+function initZoom() {
+  $('#zoom-in').addEventListener('click', () => {
+    fitZoom = false;
+    zoom = Math.min(1.6, zoom + 0.1);
+    applyZoom();
+  });
+  $('#zoom-out').addEventListener('click', () => {
+    fitZoom = false;
+    zoom = Math.max(0.3, zoom - 0.1);
+    applyZoom();
+  });
+  $('#zoom-fit').addEventListener('click', () => {
+    fitZoom = true;
+    applyZoom();
+  });
+  window.addEventListener('resize', () => { if (fitZoom) applyZoom(); });
+}
+
+function initPrint() {
+  $('#btn-print').addEventListener('click', () => doPrint(false));
+  $('#btn-print-all').addEventListener('click', () => doPrint(true));
+  window.addEventListener('beforeprint', () => {
+    buildPrint(printAllFlag ? ALL_DOCS : [currentDoc]);
+  });
+  window.addEventListener('afterprint', () => { printAllFlag = false; });
+}
+
+function initReset() {
+  const btn = $('#btn-reset');
+  btn.addEventListener('click', () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      btn.textContent = 'Нажмите ещё раз, чтобы сбросить';
+      setTimeout(() => {
+        resetArmed = false;
+        btn.textContent = 'Сбросить данные';
+      }, 3500);
+      return;
+    }
+    state = clone(DEFAULT);
+    saveState();
+    syncForm();
+    render();
+    resetArmed = false;
+    btn.textContent = 'Сбросить данные';
+    toast('Данные возвращены к значениям по умолчанию.');
+  });
+}
+
+function initPanel() {
+  const panel = $('#panel');
+  const backdrop = $('#backdrop');
+  const open = () => { panel.classList.add('open'); backdrop.classList.add('show'); };
+  const close = () => { panel.classList.remove('open'); backdrop.classList.remove('show'); };
+  $('#btn-panel').addEventListener('click', open);
+  $('#panel-close').addEventListener('click', close);
+  backdrop.addEventListener('click', close);
+}
+
+function initParams() {
+  const params = new URLSearchParams(location.search);
+  const doc = params.get('doc');
+  if (doc && DOCS[doc]) currentDoc = doc;
+  const pr = params.get('print');
+  if (pr === '1' || pr === 'all') {
+    printAllFlag = pr === 'all';
+    buildPrint(printAllFlag ? ALL_DOCS : [currentDoc]);
+    document.body.classList.add('test-print');
+  }
+}
+
+
+function initHelp() {
+  const modal = $('#help-modal');
+  if (!modal) return;
+  const open = () => { modal.hidden = false; document.body.style.overflow = 'hidden'; };
+  const close = () => { modal.hidden = true; document.body.style.overflow = ''; };
+  $('#btn-help').addEventListener('click', open);
+  $$('[data-close]', modal).forEach(el => el.addEventListener('click', close));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) close();
+  });
+}
+
+function init() {
+  initTabs();
+  initForm();
+  initZoom();
+  initPrint();
+  initReset();
+  initPanel();
+  initHelp();
+  initExport();
+  initParams();
+  syncForm();
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.doc === currentDoc));
+  render();
+  applyZoom();
+}
+
+init();
