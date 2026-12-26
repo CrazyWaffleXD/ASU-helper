@@ -1490,6 +1490,201 @@ function initHelp() {
   });
 }
 
+function initUpdater() {
+  const api = window.practikaElectron;
+  const btn = $('#btn-update');
+  const modal = $('#update-modal');
+  if (!api || !api.isElectron || !btn || !modal || typeof api.checkForUpdates !== 'function') return;
+
+  const titleEl = $('#update-title');
+  const summaryEl = $('#update-summary');
+  const notesEl = $('#update-notes');
+  const progressWrap = $('#update-progress-wrap');
+  const progressFill = $('#update-progress-fill');
+  const progressText = $('#update-progress-text');
+  const errorEl = $('#update-error');
+  const installBtn = $('#btn-update-install');
+  const githubBtn = $('#btn-update-github');
+
+  let lastResult = null;
+  let downloading = false;
+
+  btn.hidden = false;
+
+  const openModal = () => { modal.hidden = false; document.body.style.overflow = 'hidden'; };
+  const closeModal = () => {
+    if (downloading) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  $$('[data-close]', modal).forEach(el => el.addEventListener('click', closeModal));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  function formatSize(bytes) {
+    const mb = Number(bytes) / (1024 * 1024);
+    return Number.isFinite(mb) && mb > 0 ? `${mb.toFixed(1).replace('.', ',')} МБ` : '';
+  }
+
+  function renderUpdateResult(res) {
+    lastResult = res;
+    progressWrap.hidden = true;
+    progressFill.style.width = '0%';
+    errorEl.hidden = true;
+    notesEl.hidden = true;
+    installBtn.hidden = true;
+    installBtn.disabled = false;
+    installBtn.textContent = 'Скачать и обновить';
+
+    if (!res || res.status === 'error') {
+      titleEl.textContent = 'Не удалось проверить обновления';
+      summaryEl.textContent = `Текущая версия: v${(res && res.currentVersion) || '1.0.0'}. Проверьте подключение к интернету и попробуйте снова.`;
+      if (res && res.error) {
+        errorEl.textContent = `Причина: ${res.error}`;
+        errorEl.hidden = false;
+      }
+      return;
+    }
+
+    if (res.status === 'no-releases') {
+      titleEl.textContent = 'Обновления';
+      summaryEl.textContent = `Текущая версия: v${res.currentVersion}. Опубликованных релизов на GitHub пока нет.`;
+      return;
+    }
+
+    if (res.status === 'up-to-date') {
+      btn.classList.remove('has-update');
+      btn.textContent = `v${res.currentVersion}`;
+      btn.title = 'Проверить обновления на GitHub';
+      titleEl.textContent = 'У вас последняя версия';
+      summaryEl.textContent = `Установлена актуальная версия v${res.currentVersion}. Обновлений не требуется.`;
+      return;
+    }
+
+    if (res.status === 'update-available') {
+      btn.classList.add('has-update');
+      btn.textContent = `Обновить v${res.latestVersion}`;
+      btn.title = `Доступна новая версия v${res.latestVersion}`;
+      titleEl.textContent = `Доступна версия v${res.latestVersion}`;
+      const sizeStr = res.asset && res.asset.size ? ` (${formatSize(res.asset.size)})` : '';
+      const modeText = res.isPortable
+        ? 'Portable-файл будет заменён автоматически и программа перезапустится. Ваши данные сохранятся.'
+        : 'Будет скачан и запущен установщик новой версии.';
+      summaryEl.textContent = res.asset
+        ? `Текущая версия: v${res.currentVersion}. Новая версия: v${res.latestVersion}${sizeStr}. ${modeText}`
+        : `Текущая версия: v${res.currentVersion}. Новая версия: v${res.latestVersion}. Откройте страницу релиза на GitHub, чтобы скачать EXE.`;
+      if (res.notes && res.notes.trim()) {
+        notesEl.textContent = res.notes.trim();
+        notesEl.hidden = false;
+      }
+      if (res.asset && res.asset.url) {
+        installBtn.hidden = false;
+      }
+    }
+  }
+
+  async function runCheck(silent = false) {
+    if (!silent) {
+      titleEl.textContent = 'Проверка обновлений…';
+      summaryEl.textContent = 'Подключение к GitHub Releases…';
+      notesEl.hidden = true;
+      progressWrap.hidden = true;
+      errorEl.hidden = true;
+      installBtn.hidden = true;
+      openModal();
+    }
+    try {
+      const res = await api.checkForUpdates();
+      if (silent) {
+        lastResult = res;
+        if (res && res.currentVersion) {
+          btn.textContent = `v${res.currentVersion}`;
+        }
+        if (res && res.status === 'update-available') {
+          btn.classList.add('has-update');
+          btn.textContent = `Обновить v${res.latestVersion}`;
+          btn.title = `Доступна новая версия v${res.latestVersion}`;
+          toast(`Доступно обновление программы: v${res.latestVersion}. Нажмите «Обновить v${res.latestVersion}» вверху.`);
+        }
+        return;
+      }
+      renderUpdateResult(res);
+    } catch (err) {
+      if (!silent) {
+        renderUpdateResult({ status: 'error', currentVersion: '1.0.0', error: String(err) });
+      }
+    }
+  }
+
+  btn.addEventListener('click', () => {
+    if (lastResult && lastResult.status === 'update-available') {
+      renderUpdateResult(lastResult);
+      openModal();
+      return;
+    }
+    runCheck(false);
+  });
+
+  githubBtn.addEventListener('click', () => {
+    const url = lastResult && lastResult.releaseUrl ? lastResult.releaseUrl : '';
+    api.openReleasePage(url);
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (downloading || !lastResult || !lastResult.asset || !lastResult.asset.url) return;
+    downloading = true;
+    installBtn.disabled = true;
+    installBtn.textContent = 'Загрузка…';
+    errorEl.hidden = true;
+    progressWrap.hidden = false;
+    progressFill.style.width = '0%';
+    progressText.textContent = 'Загрузка обновления…';
+
+    const result = await api.downloadAndInstallUpdate(lastResult.asset.url);
+    if (!result || !result.success) {
+      downloading = false;
+      installBtn.disabled = false;
+      installBtn.textContent = 'Повторить загрузку';
+      progressWrap.hidden = true;
+      errorEl.textContent = (result && result.error) || 'Не удалось скачать обновление.';
+      errorEl.hidden = false;
+      return;
+    }
+    progressFill.style.width = '100%';
+    progressText.textContent = result.mode === 'portable'
+      ? 'Готово! Программа закроется, заменит EXE и запустится снова…'
+      : 'Готово! Запуск установщика…';
+  });
+
+  if (typeof api.onUpdateProgress === 'function') {
+    api.onUpdateProgress(p => {
+      if (!p) return;
+      if (p.percent >= 0) {
+        progressFill.style.width = `${p.percent}%`;
+        progressText.textContent = `Загрузка: ${p.percent}% (${formatSize(p.received)} из ${formatSize(p.total)})`;
+      } else {
+        progressText.textContent = `Загружено: ${formatSize(p.received)}`;
+      }
+    });
+  }
+
+  if (typeof api.onTriggerUpdateCheck === 'function') {
+    api.onTriggerUpdateCheck(() => runCheck(false));
+  }
+
+  if (typeof api.getInfo === 'function') {
+    api.getInfo().then(info => {
+      if (info && info.version && !btn.classList.contains('has-update')) {
+        btn.textContent = `v${info.version}`;
+      }
+    }).catch(() => {});
+  }
+
+  setTimeout(() => runCheck(true), 3000);
+}
+
 function init() {
   initTabs();
   initForm();
@@ -1498,6 +1693,7 @@ function init() {
   initReset();
   initPanel();
   initHelp();
+  initUpdater();
   initExport();
   initInlineEdit();
   initParams();

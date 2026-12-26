@@ -35,6 +35,14 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .btn.primary:hover{background:#194f74}
 .btn.primary svg{stroke-width:1.9}
 .help-btn{width:34px;padding:0;font-weight:700;color:#51606d}
+.update-btn[hidden]{display:none}
+.update-btn.has-update{background:var(--accent-2);border-color:#7ba8c4;color:var(--accent);font-weight:650}
+.update-summary{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--ink)}
+.update-notes{background:#f7f9fb;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45;color:#3b4855;white-space:pre-wrap;max-height:180px;overflow:auto;margin-bottom:10px}
+.update-progress-wrap{margin:10px 0 4px}
+.update-progress-bar{height:8px;border-radius:999px;background:#e5ecf2;overflow:hidden}
+.update-progress-fill{height:100%;width:0;background:var(--accent);transition:width .18s}
+.update-foot{gap:8px;flex-wrap:wrap}
 .only-mobile{display:none}
 .icon-btn{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:20px;line-height:1;color:var(--muted)}
 
