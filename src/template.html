@@ -95,8 +95,11 @@
               <summary>Содержание аттестационного листа и дневника</summary>
               <label class="fld"><span>Виды и объём работ (аттестационный лист) — одна строка на пункт</span><textarea data-bind="study.attWorks" rows="5" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
               <label class="fld"><span>Качество выполнения (аттестационный лист) — одна строка на пункт</span><textarea data-bind="study.attQuality" rows="4" placeholder="например, соответствует требованиям"></textarea></label>
-              <label class="fld"><span>Индивидуальные задания — одна строка на пункт</span><textarea data-bind="study.tasks" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
-              <label class="fld"><span>Отметки о выполнении заданий — одна строка на пункт</span><textarea data-bind="study.taskMarks" rows="4" placeholder="например, выполнено"></textarea></label>
+              <div class="fld">
+                <span>Индивидуальные задания (можно в несколько строк; нумерация появляется после подтверждения)</span>
+                <div class="task-list" data-tasks-list="study"></div>
+                <button class="btn ghost task-add-btn" type="button" data-add-task="study">+ Добавить задание</button>
+              </div>
               <label class="fld"><span>Работы по дням (дневник) — одна строка на день</span><textarea data-bind="study.works" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
             </details>
           </div>
@@ -133,8 +136,11 @@
               <label class="fld"><span>Банковские реквизиты организации</span><textarea data-bind="prod.bank" rows="2" placeholder="Необязательно"></textarea></label>
               <label class="fld"><span>Виды и объём работ (аттестационный лист) — одна строка на пункт</span><textarea data-bind="prod.attWorks" rows="5" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
               <label class="fld"><span>Качество выполнения (аттестационный лист) — одна строка на пункт</span><textarea data-bind="prod.attQuality" rows="4" placeholder="например, соответствует требованиям"></textarea></label>
-              <label class="fld"><span>Индивидуальные задания — одна строка на пункт</span><textarea data-bind="prod.tasks" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
-              <label class="fld"><span>Отметки о выполнении заданий — одна строка на пункт</span><textarea data-bind="prod.taskMarks" rows="4" placeholder="например, выполнено"></textarea></label>
+              <div class="fld">
+                <span>Индивидуальные задания (можно в несколько строк; нумерация появляется после подтверждения)</span>
+                <div class="task-list" data-tasks-list="prod"></div>
+                <button class="btn ghost task-add-btn" type="button" data-add-task="prod">+ Добавить задание</button>
+              </div>
               <label class="fld"><span>Работы по дням (дневник) — одна строка на день</span><textarea data-bind="prod.works" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
             </details>
           </div>
@@ -216,9 +222,9 @@
       <div class="modal-body">
         <ol>
           <li>Заполните данные слева (включая код и название профессионального модуля, например <code>ПМ.01</code>) или нажмите на любое подсвеченное поле / ячейку таблицы прямо в документе.</li>
-          <li><b>Enter</b> сохраняет одиночное поле, <b>Escape</b> отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
+          <li><b>Enter</b> сохраняет одиночное поле, <b>Ctrl+Enter</b> (или клик вне ячейки) — многострочное поле, <b>Escape</b> отменяет правку. В таблице индивидуальных заданий <b>Enter</b> делает перенос строки внутри одного задания. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
           <li>В аттестационном листе общие (ОК 1–9) и профессиональные (ПК 11.1–11.6) компетенции закреплены постоянно без редактирования; редактируются код и название модуля (<code>ПМ.__</code>), виды и качество работ, а уровни усвоения отмечаются кликом по ячейке.</li>
-          <li>В дневнике на титульном листе учебный год <code>2026 – 2027</code> и нумерация строк <code>1–17</code> в таблице индивидуальных заданий закреплены постоянно; редактируются инструктаж по технике безопасности, задания, отметки о выполнении, табель учёта (даты и часы) и ежедневные записи.</li>
+          <li>В дневнике на титульном листе учебный год <code>2026 – 2027</code> закреплён постоянно; редактируются инструктаж по технике безопасности, индивидуальные задания (можно в несколько строк — номер в «№ п/п» появляется после подтверждения заполненного задания), отметки о выполнении, табель учёта (даты и часы) и ежедневные записи.</li>
           <li>Нажмите «Печать». Формат A4 и поля уже настроены. Подсветка и подсказки в печать не попадают.</li>
           <li>В разделе «Экспорт и резервная копия» можно сохранить данные в JSON, загрузить копию или скачать текущий документ в HTML.</li>
         </ol>
