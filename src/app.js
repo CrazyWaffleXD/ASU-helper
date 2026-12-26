@@ -33,6 +33,39 @@ const PK = [
 ];
 
 const FIXED_ACADEMIC_YEAR = '2026 – 2027';
+const ATT_WORK_ROWS = 16;
+const TASKS_PER_PAGE = 17;
+const TS_ROWS_PER_COL = 19;
+const ENTRIES_PER_PAGE = 16;
+const MAX_TOASTS = 3;
+
+function makePracticeDefaults(extra = {}) {
+  return {
+    from: '',
+    to: '',
+    issueDate: '',
+    hours: '',
+    weeks: '',
+    org: '',
+    address: '',
+    supervisor: '',
+    supervisorPost: '',
+    collegeSupervisor: '',
+    grade: '',
+    level: '',
+    okLevels: {},
+    pkLevels: {},
+    attWorks: '',
+    attQuality: '',
+    safety: DEFAULT_SAFETY.map(r => ({ ...r })),
+    ts: {},
+    entryDates: '',
+    works: '',
+    tasks: '',
+    taskMarks: '',
+    ...extra
+  };
+}
 
 const DEFAULT = {
   student: {
@@ -46,58 +79,13 @@ const DEFAULT = {
     code: '',
     name: ''
   },
-  study: {
-    from: '',
-    to: '',
-    issueDate: '',
-    hours: '',
-    weeks: '',
-    org: '',
-    address: '',
-    supervisor: '',
-    supervisorPost: '',
-    collegeSupervisor: '',
-    grade: '',
-    level: '',
-    okLevels: {},
-    pkLevels: {},
-    attWorks: '',
-    attQuality: '',
-    safety: DEFAULT_SAFETY,
-    ts: {},
-    entryDates: '',
-    works: '',
-    tasks: '',
-    taskMarks: ''
-  },
-  prod: {
-    from: '',
-    to: '',
-    issueDate: '',
-    hours: '',
-    weeks: '',
-    org: '',
-    address: '',
-    supervisor: '',
-    supervisorPost: '',
-    collegeSupervisor: '',
-    grade: '',
-    level: '',
-    okLevels: {},
-    pkLevels: {},
-    attWorks: '',
-    attQuality: '',
-    safety: DEFAULT_SAFETY,
-    ts: {},
-    entryDates: '',
+  study: makePracticeDefaults(),
+  prod: makePracticeDefaults({
     director: '',
     directorPost: '',
     basis: '',
-    bank: '',
-    works: '',
-    tasks: '',
-    taskMarks: ''
-  },
+    bank: ''
+  }),
   contract: {
     number: '',
     date: ''
@@ -254,6 +242,18 @@ function splitLines(s) {
 
 function getRawLines(s) {
   return String(s || '').split(/\r?\n/);
+}
+
+function trimmedLineCount(...lineArrays) {
+  let total = Math.max(0, ...lineArrays.map(arr => arr.length));
+  while (total > 0 && lineArrays.every(arr => !(arr[total - 1] || '').trim())) total--;
+  return total;
+}
+
+function hoursGenitive(n) {
+  const num = Math.abs(Number(String(n ?? '').replace(',', '.')));
+  if (!Number.isFinite(num)) return 'часов';
+  return num === 1 ? 'часа' : 'часов';
 }
 
 function setIndexedLine(path, index, value, preserveGaps = false) {
@@ -461,7 +461,7 @@ function renderAttestation(key) {
 
   const attWorkLines = getRawLines(p.attWorks);
   const attQualLines = getRawLines(p.attQuality);
-  const attCount = Math.max(16, attWorkLines.length, attQualLines.length);
+  const attCount = Math.max(ATT_WORK_ROWS, attWorkLines.length, attQualLines.length);
   const rows = Array.from({ length: attCount }, (_, i) => {
     const wRaw = attWorkLines[i] || '';
     const wTrim = wRaw.trim();
@@ -487,6 +487,7 @@ function renderAttestation(key) {
   const specDisp = String(state.student.specialty || '').trim() || '________________________________';
   const fioDisp = String(state.student.fio || '').trim();
   const weeksWord = p.weeks ? plural(p.weeks, 'неделя', 'недели', 'недель') : 'недель';
+  const hoursWord = p.hours ? hoursGenitive(p.hours) : 'часов';
 
   return `
   <section class="sheet sheet--att">
@@ -494,7 +495,7 @@ function renderAttestation(key) {
     <div class="att-fio"${editAttrs('student.fio', state.student.fio)}>${fioDisp ? esc(fioDisp) : '&nbsp;'}</div>
     <div class="att-cap">(ФИО)</div>
     <p class="att-p flush">${female ? 'студентка' : 'студент'} <span${editAttrs('student.course', state.student.course)}>${esc(courseDisp)}</span> курса специальности СПО <span${editAttrs('student.specialty', state.student.specialty)}>${esc(specDisp)}</span></p>
-    <p class="att-p">успешно ${female ? 'прошла' : 'прошел'} ${practiceAcc(key)} практику по профессиональному модулю: <span${editAttrs('module.code', state.module.code)}>${esc(modCode || 'ПМ.__')}</span> <span${editAttrs('module.name', state.module.name)}>${esc(modName || '____________________________________')}</span> в объеме <span${editAttrs(`${key}.hours`, p.hours, 'number')}>${hoursDisp}</span> часов (<span${editAttrs(`${key}.weeks`, p.weeks, 'number')}>${weeksDisp}</span> ${weeksWord}) с <span${editAttrs(`${key}.from`, p.from, 'date')}>${dLong(p.from)}</span> по <span${editAttrs(`${key}.to`, p.to, 'date')}>${dLong(p.to)}</span></p>
+    <p class="att-p">успешно ${female ? 'прошла' : 'прошел'} ${practiceAcc(key)} практику по профессиональному модулю: <span${editAttrs('module.code', state.module.code)}>${esc(modCode || 'ПМ.__')}</span> <span${editAttrs('module.name', state.module.name)}>${esc(modName || '____________________________________')}</span> в объеме <span${editAttrs(`${key}.hours`, p.hours, 'number')}>${hoursDisp}</span> ${hoursWord} (<span${editAttrs(`${key}.weeks`, p.weeks, 'number')}>${weeksDisp}</span> ${weeksWord}) с <span${editAttrs(`${key}.from`, p.from, 'date')}>${dLong(p.from)}</span> по <span${editAttrs(`${key}.to`, p.to, 'date')}>${dLong(p.to)}</span></p>
     <p class="att-p">в организации <span${editAttrs(`${key}.org`, p.org)}>${esc(orgText(p))}</span></p>
     <div class="att-cap left">(наименование)</div>
     <p class="att-p"><span${editAttrs(`${key}.address`, p.address)}>${esc(addressText(p))}</span></p>
@@ -527,13 +528,13 @@ function renderAttestation(key) {
     <div class="att-sign-grid">
       <div>
         <div class="att-sign-label">Руководитель практики от образовательной организации</div>
-        <div class="att-sign-line">____________________ / <span${editAttrs(`${key}.collegeSupervisor`, p.collegeSupervisor)}>${esc(p.collegeSupervisor || '__________________')}</span> /</div>
-        <div class="att-sign-cap">(подпись) (Ф.И.О.)</div>
+        <div class="att-sign-line"><span class="att-sig-u"></span><span>/</span><span class="att-sig-fio"${editAttrs(`${key}.collegeSupervisor`, p.collegeSupervisor)}>${p.collegeSupervisor ? esc(p.collegeSupervisor) : '&nbsp;'}</span><span>/</span></div>
+        <div class="att-sign-cap-row"><span class="cap-sig">(подпись)</span><span class="cap-fio">(Ф.И.О.)</span></div>
       </div>
       <div>
         <div class="att-sign-label">Руководитель практики от организации</div>
-        <div class="att-sign-line">____________________ / <span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor || '__________________')}</span> /</div>
-        <div class="att-sign-cap">(должность) М.П.</div>
+        <div class="att-sign-line"><span class="att-sig-u"></span><span>/</span><span class="att-sig-fio"${editAttrs(`${key}.supervisor`, p.supervisor)}>${p.supervisor ? esc(p.supervisor) : '&nbsp;'}</span><span>/</span></div>
+        <div class="att-sign-cap-row"><span class="cap-sig">(подпись), М.П.</span><span class="cap-fio">(Ф.И.О.)</span></div>
       </div>
     </div>
     <div class="att-date">Дата <span${editAttrs(`${key}.to`, p.to, 'date')}>${dLong(p.to)}</span></div>
@@ -568,10 +569,11 @@ function renderContract() {
 
     <h2>2. Обязанности профильной организации</h2>
     <p class="clause">2.1. Предоставить Филиалу в соответствии с прилагаемым календарным учебным графиком помещения и рабочие места для проведения практики обучающихся.</p>
-    <p class="clause nojust">2.2. Реализация компонентов образовательной программы осуществляется в помещениях Профильной организации по адресу: <span${editAttrs('prod.address', p.address)}>${addr}</span>.</p>
+    <p class="clause">2.2. Реализация компонентов образовательной программы осуществляется в помещениях Профильной организации по адресу: <span${editAttrs('prod.address', p.address)}>${addr}</span>.</p>
     <p class="clause">2.3. Обеспечить обучающимся безопасные условия для прохождения практики, отвечающие санитарным правилам и требованиям охраны труда на каждом рабочем месте. Проводить обязательные инструктажи обучающихся по ознакомлению с требованиями охраны труда, техники безопасности, пожарной безопасности и санитарно-эпидемиологических правил и гигиенических нормативов, а также правилами внутреннего трудового распорядка с оформлением установленной документации, в необходимых случаях проводить обучение безопасным методам работы.</p>
     <p class="clause">2.4. Расследовать и учитывать несчастные случаи, если они произойдут с обучающимися в период практики в организации, в соответствии с Положением о расследовании и учете несчастных случаев на производстве.</p>
-    <p class="clause">2.5. Создать необходимые условия для выполнения обучающимися программы практики, предоставить оборудование и технические средства обучения в объеме, позволяющем выполнять определенные виды работ, связанные с будущей профессиональной деятельностью обучающихся.</p><p class="clause">2.6. Назначить из числа квалифицированных работников организации ответственное лицо, соответствующее требованиям трудового законодательства Российской Федерации о допуске к педагогической деятельности, которое обеспечивает организацию практики. При смене ответственного лица в 3-дневный срок сообщить об этом Филиалу.</p>
+    <p class="clause">2.5. Создать необходимые условия для выполнения обучающимися программы практики, предоставить оборудование и технические средства обучения в объеме, позволяющем выполнять определенные виды работ, связанные с будущей профессиональной деятельностью обучающихся.</p>
+    <p class="clause">2.6. Назначить из числа квалифицированных работников организации ответственное лицо, соответствующее требованиям трудового законодательства Российской Федерации о допуске к педагогической деятельности, которое обеспечивает организацию практики. При смене ответственного лица в 3-дневный срок сообщить об этом Филиалу.</p>
     <p class="clause">2.7. О всех случаях нарушения обучающимися трудовой дисциплины и правил внутреннего распорядка организации сообщать в Филиал.</p>
     <p class="clause">2.8. По окончании практики дать характеристику на каждого обучающегося-практиканта с отражением качества подготовленного им отчета.</p>
 
@@ -600,7 +602,8 @@ function renderContract() {
     <h2>6. Дополнительные условия</h2>
     <div class="contract-blank"></div>
     <div class="contract-blank"></div>
-    <div class="contract-blank"></div><h2 class="addr-title">7. ЮРИДИЧЕСКИЙ АДРЕС</h2>
+    <div class="contract-blank"></div>
+    <h2 class="addr-title">7. ЮРИДИЧЕСКИЙ АДРЕС</h2>
     <table class="sign-table">
       <tr>
         <td>
@@ -651,8 +654,7 @@ function diaryTitleSheet(key) {
     <div class="diary-bottom">
       <div>за ${FIXED_ACADEMIC_YEAR} учебный год</div>
       <div class="diary-report">Отчет представлен <span${editAttrs(`${key}.to`, p.to, 'date')}>${dShort(p.to)}</span> г.</div>
-      <div class="diary-accept">Принял ______________</div>
-      <div class="diary-cap">подпись</div>
+      <div class="diary-accept"><span>Принял</span><span class="diary-accept-u"><span class="diary-accept-line"></span><span class="diary-accept-cap">(подпись)</span></span></div>
     </div>
   </section>`;
 }
@@ -674,8 +676,8 @@ function diaryIntroSheet(key, pageIndex = 0) {
 
   const taskLines = getRawLines(p.tasks);
   const markLines = getRawLines(p.taskMarks);
-  const taskStart = pageIndex * 17;
-  const rowsOnPage = Array.from({ length: 17 }, (_, offset) => {
+  const taskStart = pageIndex * TASKS_PER_PAGE;
+  const rowsOnPage = Array.from({ length: TASKS_PER_PAGE }, (_, offset) => {
     const idx = taskStart + offset;
     const t = (taskLines[idx] || '').trim();
     const m = (markLines[idx] || '').trim();
@@ -708,11 +710,8 @@ function diaryIntroSheet(key, pageIndex = 0) {
 
 function diaryIntroSheets(key) {
   const p = state[key];
-  const taskLines = getRawLines(p.tasks);
-  const markLines = getRawLines(p.taskMarks);
-  let total = Math.max(taskLines.length, markLines.length);
-  while (total > 0 && !(taskLines[total - 1] || '').trim() && !(markLines[total - 1] || '').trim()) total--;
-  const pages = Math.max(1, Math.ceil(total / 17));
+  const total = trimmedLineCount(getRawLines(p.tasks), getRawLines(p.taskMarks));
+  const pages = Math.max(1, Math.ceil(total / TASKS_PER_PAGE));
   return Array.from({ length: pages }, (_, i) => diaryIntroSheet(key, i));
 }
 
@@ -725,7 +724,7 @@ function diaryTimesheetSheets(key) {
   const manualIndices = Object.keys(tsMap).map(Number).filter(n => Number.isInteger(n) && n >= 0);
   const maxManualIdx = manualIndices.length ? Math.max(...manualIndices) : -1;
 
-  const PER = 19;
+  const PER = TS_ROWS_PER_COL;
   const perPage = PER * 2;
   const rowCount = Math.max(autoRows.length, maxManualIdx + 1);
   const pageCount = Math.max(1, Math.ceil(rowCount / perPage));
@@ -809,9 +808,8 @@ function diaryEntrySheets(key) {
       dateEditable: false
     }));
   } else {
-    let filledCount = Math.max(rawWorks.length, rawDates.length);
-    while (filledCount > 0 && !(rawWorks[filledCount - 1] || '').trim() && !(rawDates[filledCount - 1] || '').trim()) filledCount--;
-    const totalRows = Math.max(16, filledCount);
+    const filledCount = trimmedLineCount(rawWorks, rawDates);
+    const totalRows = Math.max(ENTRIES_PER_PAGE, filledCount);
     rows = Array.from({ length: totalRows }, (_, i) => {
       const dr = (rawDates[i] || '').trim();
       const dd = dShortBlank(dr) || esc(dr);
@@ -825,7 +823,7 @@ function diaryEntrySheets(key) {
     });
   }
 
-  const parts = chunk(rows, 16);
+  const parts = chunk(rows, ENTRIES_PER_PAGE);
   if (!parts.length) parts.push([]);
 
   return parts.map((part, idx) => {
@@ -1104,7 +1102,7 @@ function render() {
   const pages = sheets.length;
   let over = false;
   sheets.forEach(s => {
-    const isOver = s.offsetHeight > 1124 || s.scrollHeight > s.offsetHeight + 1;
+    const isOver = s.offsetHeight > 1125 || s.scrollHeight > s.offsetHeight + 2;
     s.classList.toggle('over', isOver);
     if (isOver) over = true;
   });
@@ -1142,6 +1140,8 @@ function applyZoom() {
 
 function toast(msg) {
   const box = $('#toast');
+  if (!box) return;
+  while (box.children.length >= MAX_TOASTS) box.removeChild(box.firstChild);
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
@@ -1182,7 +1182,8 @@ function exportJSON() {
 function exportHTML() {
   finishActiveEditor();
   const doc = DOCS[currentDoc];
-  const css = $('style').textContent;
+  const styleEl = $('style');
+  const css = styleEl ? styleEl.textContent : '';
   const slug = moduleSlug();
   const html = `<!doctype html>\n<html lang="ru">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(doc.label)}</title>\n<style>${css}</style>\n</head>\n<body class="test-print">\n<div id="print-root">${doc.render()}</div>\n</body>\n</html>`;
   downloadFile(`practika${slug ? '-' + slug : ''}-${currentDoc}.html`, html, 'text/html;charset=utf-8');
@@ -1307,6 +1308,9 @@ function initZoom() {
 function initPrint() {
   $('#btn-print').addEventListener('click', () => doPrint(false));
   $('#btn-print-all').addEventListener('click', () => doPrint(true));
+  if (window.practikaElectron && typeof window.practikaElectron.onTriggerPrint === 'function') {
+    window.practikaElectron.onTriggerPrint(all => doPrint(all));
+  }
   window.addEventListener('beforeprint', () => {
     buildPrint(printAllFlag ? ALL_DOCS : [currentDoc]);
   });
@@ -1387,6 +1391,7 @@ function initUpdater() {
   const githubBtn = $('#btn-update-github');
 
   let lastResult = null;
+  let currentVersion = '';
   let downloading = false;
 
   btn.hidden = false;
@@ -1493,7 +1498,7 @@ function initUpdater() {
       renderUpdateResult(res);
     } catch (err) {
       if (!silent) {
-        renderUpdateResult({ status: 'error', currentVersion: '1.0.0', error: String(err) });
+        renderUpdateResult({ status: 'error', currentVersion: currentVersion || '1.0.0', error: String(err) });
       }
     }
   }
@@ -1556,8 +1561,11 @@ function initUpdater() {
 
   if (typeof api.getInfo === 'function') {
     api.getInfo().then(info => {
-      if (info && info.version && !btn.classList.contains('has-update')) {
-        btn.textContent = `v${info.version}`;
+      if (info && info.version) {
+        currentVersion = info.version;
+        if (!btn.classList.contains('has-update')) {
+          btn.textContent = `v${info.version}`;
+        }
       }
     }).catch(() => {});
   }

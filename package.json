@@ -1,6 +1,6 @@
 {
   "name": "practika-pm11",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Windows desktop version of the practice documents constructor",
   "author": "ASU-helper",
@@ -17,6 +17,12 @@
   "build": {
     "appId": "ru.practika.docs",
     "productName": "Документы практики",
+    "asar": true,
+    "compression": "maximum",
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ],
     "directories": {
       "output": "dist"
     },
@@ -24,7 +30,9 @@
       "index.html",
       "electron/**/*",
       "assets/**/*",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!**/*.md"
     ],
     "win": {
       "target": [
@@ -49,6 +57,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
       "artifactName": "Practika-Setup-${version}.${ext}"
     },
     "portable": {

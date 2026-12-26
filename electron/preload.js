@@ -18,5 +18,11 @@ contextBridge.exposeInMainWorld('practikaElectron', {
     const handler = () => cb();
     ipcRenderer.on('practika:trigger-update-check', handler);
     return () => ipcRenderer.removeListener('practika:trigger-update-check', handler);
+  },
+  onTriggerPrint: cb => {
+    if (typeof cb !== 'function') return () => {};
+    const handler = (_event, printAll) => cb(Boolean(printAll));
+    ipcRenderer.on('practika:trigger-print', handler);
+    return () => ipcRenderer.removeListener('practika:trigger-print', handler);
   }
 });
