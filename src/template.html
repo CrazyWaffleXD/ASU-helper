@@ -196,6 +196,7 @@
       <div class="preview-bar">
         <div class="pv-left"><b id="doc-label">Направление · производственная</b><span class="pill" id="page-count">2 стр.</span></div>
         <div class="pv-right">
+          <button class="fit inline-edit-toggle" id="btn-inline-edit" type="button" aria-pressed="true" title="Нажмите на подсвеченное поле документа, чтобы изменить его">Правка: вкл.</button>
           <button class="zb" id="zoom-out" type="button" aria-label="Уменьшить">−</button>
           <span class="zlabel" id="zoom-label">75%</span>
           <button class="zb" id="zoom-in" type="button" aria-label="Увеличить">+</button>
@@ -218,7 +219,7 @@
       </div>
       <div class="modal-body">
         <ol>
-          <li>Заполните данные слева: ФИО, курс, группу, даты и организацию. Бланки обновляются сразу.</li>
+          <li>Заполните данные слева или нажмите на подсвеченное поле непосредственно в документе: Enter сохраняет одиночное поле, Escape отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
           <li>Выберите нужный документ на вкладках сверху (направление, аттестационный лист, дневник, характеристика, рекомендации, договор).</li>
           <li>Нажмите «Печать». Формат A4 и поля уже настроены.</li>
           <li>В разделе «Экспорт и резервная копия» можно сохранить данные в JSON, загрузить копию или скачать текущий документ в HTML.</li>

@@ -104,6 +104,8 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .zlabel{font-size:10.5px;color:var(--muted);width:38px;text-align:center;font-variant-numeric:tabular-nums}
 .fit{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 7px;font-size:10.5px;color:#45525f;margin-left:3px}
 .fit:hover{background:#eef4f8}
+.inline-edit-toggle[aria-pressed="true"]{background:var(--accent-2);border-color:#9bbdd2;color:var(--accent)}
+.btn:focus-visible,.tab:focus-visible,.fit:focus-visible,.zb:focus-visible,.icon-btn:focus-visible{outline:2px solid rgba(31,95,139,.55);outline-offset:1px}
 
 /* ===== stage ===== */
 .stage{flex:1;overflow:auto;padding:26px 22px 50px;background:var(--bg);background-image:radial-gradient(#d3dbe2 1px,transparent 1px);background-size:19px 19px}
@@ -278,6 +280,7 @@ table.t th{font-weight:bold;text-align:center;font-size:9pt;line-height:1.15}
 .modal-body{padding:15px 18px 4px;font-size:13px;line-height:1.55;color:#3b4855}
 .modal-body ol{margin:0;padding-left:20px}
 .modal-body li{margin:0 0 9px}
+.modal-body code{font-size:11.5px;background:#eef3f7;padding:1px 5px;border-radius:4px;color:var(--accent)}
 .modal-body .hint{font-size:11px;margin-bottom:10px}
 .modal-foot{padding:8px 18px 18px;display:flex;justify-content:flex-end}
 
@@ -336,6 +339,15 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
 }
 
 .sheet.over{outline:2px solid #c0392b;outline-offset:-2px}
+
+/* ===== inline editing in preview ===== */
+#doc-view.inline-edit [data-edit]{cursor:text;border-radius:2px;background:rgba(31,95,139,.07);box-shadow:inset 0 0 0 1px rgba(31,95,139,.28);transition:background .15s,box-shadow .15s}
+#doc-view.inline-edit [data-edit]:hover{background:rgba(31,95,139,.14);box-shadow:inset 0 0 0 1px rgba(31,95,139,.52)}
+#doc-view.inline-edit [data-edit].is-editing{background:#fff;box-shadow:0 0 0 2px rgba(31,95,139,.42);outline:none}
+#doc-view.inline-edit span[data-edit]:empty{display:inline-block;min-width:16mm;min-height:1em;vertical-align:bottom}
+#doc-view.inline-edit [data-edit-multiline="true"].is-editing{white-space:pre-wrap}
+#doc-view.inline-edit .char.is-editing{font-size:13pt;line-height:1.45;white-space:pre-wrap}
+@media(max-width:560px){.inline-edit-toggle{display:none}}
 
 </style>
 </head>
@@ -528,6 +540,7 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
       <div class="preview-bar">
         <div class="pv-left"><b id="doc-label">Направление · производственная</b><span class="pill" id="page-count">2 стр.</span></div>
         <div class="pv-right">
+          <button class="fit inline-edit-toggle" id="btn-inline-edit" type="button" aria-pressed="true" title="Нажмите на подсвеченное поле документа, чтобы изменить его">Правка: вкл.</button>
           <button class="zb" id="zoom-out" type="button" aria-label="Уменьшить">−</button>
           <span class="zlabel" id="zoom-label">75%</span>
           <button class="zb" id="zoom-in" type="button" aria-label="Увеличить">+</button>
@@ -550,7 +563,7 @@ body.test-print .sheet{margin:0!important;box-shadow:none!important}
       </div>
       <div class="modal-body">
         <ol>
-          <li>Заполните данные слева: ФИО, курс, группу, даты и организацию. Бланки обновляются сразу.</li>
+          <li>Заполните данные слева или нажмите на подсвеченное поле непосредственно в документе: Enter сохраняет одиночное поле, Escape отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
           <li>Выберите нужный документ на вкладках сверху (направление, аттестационный лист, дневник, характеристика, рекомендации, договор).</li>
           <li>Нажмите «Печать». Формат A4 и поля уже настроены.</li>
           <li>В разделе «Экспорт и резервная копия» можно сохранить данные в JSON, загрузить копию или скачать текущий документ в HTML.</li>
@@ -937,13 +950,24 @@ function docHead() {
   </div>`;
 }
 
-function field(label, value, caption = '') {
-  const v = (value === undefined || value === null || value === '') ? '&nbsp;' : esc(value);
-  return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="fvalue">${v}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
+function editAttrs(path, raw = '', type = 'text', multiline = false, index = null) {
+  return ` data-edit="${esc(path)}" data-edit-raw="${esc(raw ?? '')}" data-edit-type="${esc(type)}"${multiline ? ' data-edit-multiline="true"' : ''}${index !== null && index !== undefined ? ` data-edit-index="${esc(index)}"` : ''}`;
 }
 
-function fieldHtml(label, html, caption = '') {
-  return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="fvalue fvalue--bare">${html || '&nbsp;'}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
+function editableSpan(path, value, raw = value, type = 'text', multiline = false, className = '') {
+  const cls = className ? ` class="${className}"` : '';
+  return `<span${cls}${editAttrs(path, raw, type, multiline)}>${esc(value)}</span>`;
+}
+
+function field(label, value, caption = '', path = '', raw = value, type = 'text') {
+  const v = (value === undefined || value === null || value === '') ? '&nbsp;' : esc(value);
+  const attrs = path ? editAttrs(path, raw, type) : '';
+  return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="fvalue"${attrs}>${v}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
+}
+
+function fieldHtml(label, html, caption = '', attrs = '', bare = true) {
+  const valueClass = bare ? 'fvalue fvalue--bare' : 'fvalue';
+  return `<div class="field"><span class="flabel">${label}</span><span class="fwrap"><span class="${valueClass}"${attrs}>${html || '&nbsp;'}</span>${caption ? `<span class="fcaption">${caption}</span>` : ''}</span></div>`;
 }
 
 function rl(n) {
@@ -962,10 +986,17 @@ function renderDirection(key) {
   const p = state[key];
   const title = key === 'study' ? 'НАПРАВЛЕНИЕ НА УЧЕБНУЮ ПРАКТИКУ' : 'НАПРАВЛЕНИЕ НА ПРОИЗВОДСТВЕННУЮ ПРАКТИКУ';
   const sub = key === 'prod' ? '(ПО ПРОФИЛЮ СПЕЦИАЛЬНОСТИ)' : '';
-  const spec = `${state.student.specialty}${state.student.group ? ', группа ' + state.student.group : ''}`;
-  const sup = supName(p);
-  const appointed = [p.supervisor, p.supervisorPost].filter(x => String(x || '').trim()).join(', ');
-  const dur = `<span class="finline">${esc(p.weeks || '__')}</span> <span class="fcap-i">(недель)</span>&nbsp;&nbsp;<span class="finline">${esc(p.hours || '__')}</span> <span class="fcap-i">(часов)</span>`;
+  const specHtml = `<span${editAttrs('student.specialty', state.student.specialty)}>${esc(state.student.specialty)}</span>${state.student.group ? `, группа <span${editAttrs('student.group', state.student.group)}>${esc(state.student.group)}</span>` : ''}`;
+  const rangeHtml = `с <span${editAttrs(`${key}.from`, p.from, 'date')}>${dShort(p.from)}</span> по <span${editAttrs(`${key}.to`, p.to, 'date')}>${dShort(p.to)}</span>`;
+  const hasSup = Boolean(String(p.supervisor || '').trim() || String(p.supervisorPost || '').trim());
+  const supHtml = hasSup
+    ? `${p.supervisorPost ? `<span${editAttrs(`${key}.supervisorPost`, p.supervisorPost)}>${esc(p.supervisorPost)}</span>` : ''}${p.supervisorPost && p.supervisor ? ', ' : ''}${p.supervisor ? `<span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor)}</span>` : ''}`
+    : '&nbsp;';
+  const appointedHtml = hasSup
+    ? `${p.supervisor ? `<span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor)}</span>` : ''}${p.supervisor && p.supervisorPost ? ', ' : ''}${p.supervisorPost ? `<span${editAttrs(`${key}.supervisorPost`, p.supervisorPost)}>${esc(p.supervisorPost)}</span>` : ''}`
+    : '&nbsp;';
+  const emptySupAttrs = !hasSup ? editAttrs(`${key}.supervisor`, p.supervisor) : '';
+  const dur = `<span class="finline"${editAttrs(`${key}.weeks`, p.weeks, 'number')}>${esc(p.weeks || '__')}</span> <span class="fcap-i">(недель)</span>&nbsp;&nbsp;<span class="finline"${editAttrs(`${key}.hours`, p.hours, 'number')}>${esc(p.hours || '__')}</span> <span class="fcap-i">(часов)</span>`;
 
   return `
   <section class="sheet dir-page">
@@ -973,30 +1004,30 @@ function renderDirection(key) {
     <div class="doc-title">${title}</div>
     ${sub ? `<div class="doc-subtitle">${sub}</div>` : ''}
     <div class="form-block">
-      ${field('Студент', state.student.fio, '(фамилия, имя, отчество)')}
-      ${field('Курс', state.student.course)}
-      ${field('Специальность, № группы', spec)}
-      ${field('Место прохождения практики', p.org)}
-      ${field('Адрес', p.address)}
+      ${field('Студент', state.student.fio, '(фамилия, имя, отчество)', 'student.fio', state.student.fio)}
+      ${field('Курс', state.student.course, '', 'student.course', state.student.course)}
+      ${fieldHtml('Специальность, № группы', specHtml, '', '', false)}
+      ${field('Место прохождения практики', p.org, '', `${key}.org`, p.org)}
+      ${field('Адрес', p.address, '', `${key}.address`, p.address)}
       ${fieldHtml('Продолжительность практики', dur)}
-      ${field('Сроки практики', dateRangeText(p))}
-      ${field('Руководитель практики', sup)}
+      ${fieldHtml('Сроки практики', rangeHtml, '', '', false)}
+      ${fieldHtml('Руководитель практики', supHtml, '', emptySupAttrs, false)}
     </div>
     <div class="director-row">
       <span>/ Директор</span><span class="sig-line"></span><span class="fio-line">${esc(BRANCH.directorShort)}</span>
     </div>
     <div class="director-caps"><span></span><span>(подпись)</span><span>(Ф.И.О.)</span></div>
-    <div class="mp-date"><span>М.П.</span><span class="date">${dLong(p.issueDate)}</span></div>
+    <div class="mp-date"><span>М.П.</span><span class="date"${editAttrs(`${key}.issueDate`, p.issueDate, 'date')}>${dLong(p.issueDate)}</span></div>
 
     <div class="dates-title">ДАТЫ ПРОХОЖДЕНИЯ ПРАКТИКИ</div>
-    ${field('Прибыл на место практики', dLong(p.from))}
+    ${field('Прибыл на место практики', dLong(p.from), '', `${key}.from`, p.from, 'date')}
     <div class="stamp-row">
       <span>Печать</span><span class="sig-line"></span><span class="fio-line"></span>
     </div>
     <div class="stamp-caps"><span></span><span>(подпись)</span><span>(Ф.И.О.)</span></div>
-    ${field('Назначен', appointed, '(рабочее место, должность)')}
-    ${field('Приступил к работе', dLong(p.from))}
-    ${field('Откомандирован в филиал АлтГУ в г. Бийске', dLong(p.to))}
+    ${fieldHtml('Назначен', appointedHtml, '(рабочее место, должность)', emptySupAttrs, false)}
+    ${field('Приступил к работе', dLong(p.from), '', `${key}.from`, p.from, 'date')}
+    ${field('Откомандирован в филиал АлтГУ в г. Бийске', dLong(p.to), '', `${key}.to`, p.to, 'date')}
     <div class="stamp-row">
       <span>Печать</span><span class="sig-line"></span><span class="fio-line"></span>
     </div>
@@ -1023,13 +1054,13 @@ function renderAttestation(key) {
   return `
   <section class="sheet sheet--att">
     <div class="att-title">АТТЕСТАЦИОННЫЙ ЛИСТ ПО ПРАКТИКЕ</div>
-    <div class="att-fio">${esc(state.student.fio)}</div>
+    <div class="att-fio"${editAttrs('student.fio', state.student.fio)}>${esc(state.student.fio)}</div>
     <div class="att-cap">(ФИО)</div>
-    <p class="att-p flush">${female ? 'студентка' : 'студент'} ${esc(state.student.course)} курса специальности СПО ${esc(state.student.specialty)}</p>
-    <p class="att-p">успешно ${female ? 'прошла' : 'прошел'} ${practiceAcc(key)} практику по профессиональному модулю: ПМ.11 Разработка, администрирование и защита баз данных в объеме ${esc(p.hours)} часов (${esc(p.weeks)} ${plural(p.weeks, 'неделя', 'недели', 'недель')}) с ${dLong(p.from)} по ${dLong(p.to)}</p>
-    <p class="att-p">в организации ${esc(orgText(p))}</p>
+    <p class="att-p flush">${female ? 'студентка' : 'студент'} <span${editAttrs('student.course', state.student.course)}>${esc(state.student.course)}</span> курса специальности СПО <span${editAttrs('student.specialty', state.student.specialty)}>${esc(state.student.specialty)}</span></p>
+    <p class="att-p">успешно ${female ? 'прошла' : 'прошел'} ${practiceAcc(key)} практику по профессиональному модулю: ПМ.11 Разработка, администрирование и защита баз данных в объеме <span${editAttrs(`${key}.hours`, p.hours, 'number')}>${esc(p.hours)}</span> часов (<span${editAttrs(`${key}.weeks`, p.weeks, 'number')}>${esc(p.weeks)}</span> ${plural(p.weeks, 'неделя', 'недели', 'недель')}) с <span${editAttrs(`${key}.from`, p.from, 'date')}>${dLong(p.from)}</span> по <span${editAttrs(`${key}.to`, p.to, 'date')}>${dLong(p.to)}</span></p>
+    <p class="att-p">в организации <span${editAttrs(`${key}.org`, p.org)}>${esc(orgText(p))}</span></p>
     <div class="att-cap left">(наименование)</div>
-    <p class="att-p">${esc(addressText(p))}</p>
+    <p class="att-p"><span${editAttrs(`${key}.address`, p.address)}>${esc(addressText(p))}</span></p>
     <div class="att-cap left">(юридический адрес)</div>
     <div class="tbl-title">Виды и качество выполнения работ</div>
     <table class="t att-works">
@@ -1054,21 +1085,21 @@ function renderAttestation(key) {
     </table>
     <div class="att-result">
       <div class="res-label">Результат выполнения заданий в ходе практики</div>
-      <div class="res-wrap"><div class="res-line">${esc(p.grade)}</div><div class="res-cap">(отлично, хорошо, удовлетворительно)</div></div>
+      <div class="res-wrap"><div class="res-line"${editAttrs(`${key}.grade`, p.grade)}>${esc(p.grade)}</div><div class="res-cap">(отлично, хорошо, удовлетворительно)</div></div>
     </div>
     <div class="att-sign-grid">
       <div>
         <div class="att-sign-label">Руководитель практики от образовательной организации</div>
-        <div class="att-sign-line">____________________ / ${esc(p.collegeSupervisor || '__________________')} /</div>
+        <div class="att-sign-line">____________________ / <span${editAttrs(`${key}.collegeSupervisor`, p.collegeSupervisor)}>${esc(p.collegeSupervisor || '__________________')}</span> /</div>
         <div class="att-sign-cap">(подпись) (Ф.И.О.)</div>
       </div>
       <div>
         <div class="att-sign-label">Руководитель практики от организации</div>
-        <div class="att-sign-line">____________________ / ${esc(p.supervisor || '__________________')} /</div>
+        <div class="att-sign-line">____________________ / <span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor || '__________________')}</span> /</div>
         <div class="att-sign-cap">(должность) М.П.</div>
       </div>
     </div>
-    <div class="att-date">Дата ${dLong(p.to)}</div>
+    <div class="att-date">Дата <span${editAttrs(`${key}.to`, p.to, 'date')}>${dLong(p.to)}</span></div>
   </section>`;
 }
 
@@ -1086,20 +1117,20 @@ function renderContract() {
 
   return `
   <section class="sheet sheet--contract contract">
-    <div class="contract-title">Д О Г О В О Р № ${num}</div>
+    <div class="contract-title">Д О Г О В О Р № <span${editAttrs('contract.number', state.contract.number)}>${num}</span></div>
     <div class="contract-sub">О ПРОВЕДЕНИИ ПРАКТИЧЕСКОЙ ПОДГОТОВКИ (ПРАКТИКИ)<br>ОБУЧАЮЩИХСЯ ФИЛИАЛА АЛТГУ В Г. БИЙСКЕ</div>
-    <div class="contract-meta"><span>г. Бийск</span><span>${date}</span></div>
+    <div class="contract-meta"><span>г. Бийск</span><span${editAttrs('contract.date', state.contract.date, 'date')}>${date}</span></div>
 
-    <p>Филиал федерального государственного бюджетного образовательного учреждения высшего образования «Алтайский государственный университет» в г. Бийске (сокращенное наименование – филиал АлтГУ в г. Бийске), в лице ${esc(BRANCH.position)} ${esc(BRANCH.directorFullGen)}, действующего на основании ${esc(BRANCH.basis)}, именуемый в дальнейшем «Филиал», с одной стороны, и ${org}, ${esc(directorRep(p))}, действующего на основании ${basis}, именуемая в дальнейшем «Профильная организация», с другой стороны,</p>
+    <p>Филиал федерального государственного бюджетного образовательного учреждения высшего образования «Алтайский государственный университет» в г. Бийске (сокращенное наименование – филиал АлтГУ в г. Бийске), в лице ${esc(BRANCH.position)} ${esc(BRANCH.directorFullGen)}, действующего на основании ${esc(BRANCH.basis)}, именуемый в дальнейшем «Филиал», с одной стороны, и <span${editAttrs('prod.org', p.org)}>${org}</span>, ${esc(directorRep(p))}, действующего на основании <span${editAttrs('prod.basis', p.basis)}>${basis}</span>, именуемая в дальнейшем «Профильная организация», с другой стороны,</p>
     <p>в соответствии с Федеральным законом «Об образовании в Российской Федерации» от 29 декабря 2012 г. № 273-ФЗ, «Трудовым кодексом РФ» от 30 декабря 2001 г. № 197-ФЗ, Приказом Министерства науки и высшего образования Российской Федерации / Министерства просвещения Российской Федерации от 05.08.2020 г. № 885 / 390 «О практической подготовке обучающихся» заключили настоящий договор о нижеследующем:</p>
 
     <h2>1. Предмет договора</h2>
     <p class="clause">1.1. Предметом настоящего Договора является организация практической подготовки обучающихся (далее – практики).</p>
-    <p class="clause">1.2. Профильная организация обязуется предоставить в соответствии с календарным учебным графиком на текущий учебный год и программой практики, предусмотренной программой подготовки специалистов среднего звена, разработанной на основе федерального государственного образовательного стандарта по специальности ${esc(state.student.specialty)}, места для прохождения производственной практики обучающихся Филиала для обеспечения непрерывности и последовательности овладения обучающимися профессиональными компетенциями в соответствии с требованиями к уровню подготовки обучающегося.</p>
+    <p class="clause">1.2. Профильная организация обязуется предоставить в соответствии с календарным учебным графиком на текущий учебный год и программой практики, предусмотренной программой подготовки специалистов среднего звена, разработанной на основе федерального государственного образовательного стандарта по специальности <span${editAttrs('student.specialty', state.student.specialty)}>${esc(state.student.specialty)}</span>, места для прохождения производственной практики обучающихся Филиала для обеспечения непрерывности и последовательности овладения обучающимися профессиональными компетенциями в соответствии с требованиями к уровню подготовки обучающегося.</p>
 
     <h2>2. Обязанности профильной организации</h2>
     <p class="clause">2.1. Предоставить Филиалу в соответствии с прилагаемым календарным учебным графиком помещения и рабочие места для проведения практики обучающихся.</p>
-    <p class="clause nojust">2.2. Реализация компонентов образовательной программы осуществляется в помещениях Профильной организации по адресу: ${addr}.</p>
+    <p class="clause nojust">2.2. Реализация компонентов образовательной программы осуществляется в помещениях Профильной организации по адресу: <span${editAttrs('prod.address', p.address)}>${addr}</span>.</p>
     <p class="clause">2.3. Обеспечить обучающимся безопасные условия для прохождения практики, отвечающие санитарным правилам и требованиям охраны труда на каждом рабочем месте. Проводить обязательные инструктажи обучающихся по ознакомлению с требованиями охраны труда, техники безопасности, пожарной безопасности и санитарно-эпидемиологических правил и гигиенических нормативов, а также правилами внутреннего трудового распорядка с оформлением установленной документации, в необходимых случаях проводить обучение безопасным методам работы.</p>
     <p class="clause">2.4. Расследовать и учитывать несчастные случаи, если они произойдут с обучающимися в период практики в организации, в соответствии с Положением о расследовании и учете несчастных случаев на производстве.</p>
     <p class="clause">2.5. Создать необходимые условия для выполнения обучающимися программы практики, предоставить оборудование и технические средства обучения в объеме, позволяющем выполнять определенные виды работ, связанные с будущей профессиональной деятельностью обучающихся.</p><p class="clause">2.6. Назначить из числа квалифицированных работников организации ответственное лицо, соответствующее требованиям трудового законодательства Российской Федерации о допуске к педагогической деятельности, которое обеспечивает организацию практики. При смене ответственного лица в 3-дневный срок сообщить об этом Филиалу.</p>
@@ -1148,12 +1179,12 @@ function renderContract() {
           </div>
         </td>
         <td>
-          <div class="org-name">${org}</div>
-          <div>Адрес: ${addr}</div>
-          <div class="small" style="margin-top:2mm">Банковские реквизиты: ${bank}</div>
+          <div class="org-name"${editAttrs('prod.org', p.org)}>${org}</div>
+          <div>Адрес: <span${editAttrs('prod.address', p.address)}>${addr}</span></div>
+          <div class="small" style="margin-top:2mm">Банковские реквизиты: <span${editAttrs('prod.bank', p.bank, 'text', true)}>${bank}</span></div>
           <div class="sign-block">
             <div class="role">Руководитель</div>
-            <div class="line"><span class="ln"></span><span>/ ${director} /</span></div>
+            <div class="line"><span class="ln"></span><span>/ <span${editAttrs('prod.director', p.director)}>${director}</span> /</span></div>
             <div class="cap">(подпись) (Ф.И.О.)</div>
             <div class="mp">М.П.</div>
           </div>
@@ -1192,15 +1223,17 @@ function characteristicInner(key) {
     return `<div class="char-hint">${CHAR_HINT}</div><div class="ruled">${rl(18)}</div>`;
   }
   const paras = buildCharacteristic(key);
+  const extra = String(state.characteristic.extra || '').trim();
+  const extraIndex = extra ? paras.length - 2 : -1;
   const hint = state.characteristic.hint ? `<div class="char-hint">${CHAR_HINT}</div>` : '';
-  return `${hint}<div class="char">${paras.map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
+  return `${hint}<div class="char">${paras.map((x, i) => `<p${i === extraIndex ? editAttrs('characteristic.extra', extra, 'text', true) : ''}>${esc(x)}</p>`).join('')}</div>`;
 }
 
 function characteristicSignature(key, pushBottom = false) {
   const p = state[key];
   return `<div class="char-sign${pushBottom ? ' push' : ''}">
     <div class="sig-top"></div>
-    <div class="char-sign-row"><span>Подпись руководителя практики${key === 'prod' ? ' от предприятия' : ''}</span><span class="sig"></span><span>${esc(p.supervisor || '')}</span></div>
+    <div class="char-sign-row"><span>Подпись руководителя практики${key === 'prod' ? ' от предприятия' : ''}</span><span class="sig"></span><span${editAttrs(`${key}.supervisor`, p.supervisor)}>${esc(p.supervisor || '')}</span></div>
     <div class="char-stamp">Печать</div>
   </div>`;
 }
@@ -1214,16 +1247,17 @@ function renderCharacteristic(key) {
 }
 
 function recSignature(key) {
-  return `<div class="rec-sign"><span>Подпись руководителя практики</span><span class="sig"></span><span>${esc(state[key].supervisor || '')}</span></div>`;
+  return `<div class="rec-sign"><span>Подпись руководителя практики</span><span class="sig"></span><span${editAttrs(`${key}.supervisor`, state[key].supervisor)}>${esc(state[key].supervisor || '')}</span></div>`;
 }
 
 function recommendationsInner(key, lineCount) {
   if (state.diary.recsHandwrite) {
     return `<div class="ruled">${rl(lineCount)}</div>${recSignature(key)}`;
   }
-  const recs = splitLines(state.diary.recommendations);
+  const raw = String(state.diary.recommendations || '');
+  const recs = splitLines(raw);
   const html = (recs.length ? recs : ['']).map(x => `<p>${esc(x)}</p>`).join('');
-  return `<div class="char">${html}</div>${recSignature(key)}`;
+  return `<div class="char"${editAttrs('diary.recommendations', raw, 'text', true)}>${html}</div>${recSignature(key)}`;
 }
 
 function renderRecommendations(key) {
@@ -1244,10 +1278,10 @@ function diaryTitleSheet(key) {
     <div class="diary-center">
       <div class="diary-word">ДНЕВНИК</div>
       <div class="diary-pre">по <span class="dd">${esc(practiceGen(key))}</span> практике</div>
-      <div class="diary-fio"><span class="dd dd-fio">${esc(state.student.fio)}</span></div>
+      <div class="diary-fio">${editableSpan('student.fio', state.student.fio, state.student.fio, 'text', false, 'dd dd-fio')}</div>
       <div class="diary-cap">(ФИО студента)</div>
-      <div class="diary-line">студента <span class="dd dd-mid">${esc(course)}</span> курса <span class="dd dd-mid">${esc(group)}</span> группы</div>
-      <div class="diary-spec">по специальности <span class="dd">${esc(state.student.specialty)}</span></div>
+      <div class="diary-line">студента ${editableSpan('student.course', course, course, 'text', false, 'dd dd-mid')} курса ${editableSpan('student.group', group, group, 'text', false, 'dd dd-mid')} группы</div>
+      <div class="diary-spec">по специальности ${editableSpan('student.specialty', state.student.specialty, state.student.specialty, 'text', false, 'dd')}</div>
     </div>
     <div class="diary-bottom">
       <div>за ${academicYear(p.from)} учебный год</div>
@@ -1277,11 +1311,20 @@ function diaryIntroSheet(key, taskPage = null, pageIndex = 0) {
   const allTasks = splitLines(p.tasks);
   const tasks = taskPage || (allTasks.length ? allTasks : ['']);
   const taskStart = pageIndex * 17;
-  const taskData = tasks.map((t, i) =>
-    `<tr><td>${taskStart + i + 1}</td><td>${esc(t)}</td><td>выполнено</td></tr>`
-  );
-  while (taskData.length < 17) taskData.push('<tr><td></td><td></td><td></td></tr>');
-  const taskRows = taskData.join('');
+  const taskData = tasks.map((t, i) => ({
+    number: taskStart + i + 1,
+    text: t,
+    index: taskStart + i,
+    done: true
+  }));
+  while (taskData.length < 17) {
+    taskData.push({ number: '', text: '', index: taskStart + taskData.length, done: false });
+  }
+  const taskRows = taskData.map(row => {
+    const attrs = editAttrs(`${key}.tasks`, row.text, 'text', false, row.index);
+    if (!row.done) return `<tr><td></td><td${attrs}></td><td></td></tr>`;
+    return `<tr><td>${row.number}</td><td${attrs}>${esc(row.text)}</td><td>выполнено</td></tr>`;
+  }).join('');
   const instructionBlock = pageIndex === 0 ? `
     <div class="tbl-title" style="margin-top:0">ИНСТРУКТАЖ ПО ТЕХНИКЕ БЕЗОПАСНОСТИ</div>
     <table class="t tb">
@@ -1418,9 +1461,12 @@ let fitZoom = true;
 let renderTimer = null;
 let resetArmed = false;
 let printAllFlag = false;
+let inlineEditEnabled = true;
+let activeEditor = null;
 
-function syncForm() {
+function syncForm(skipActive = false) {
   $$('[data-bind]').forEach(el => {
+    if (skipActive && el === document.activeElement) return;
     const v = getPath(state, el.dataset.bind);
     if (el.type === 'checkbox') el.checked = !!v;
     else el.value = v ?? '';
@@ -1435,6 +1481,14 @@ function updateValidation() {
       if (p.from > p.to) msgs.push(`${name} практика: дата начала позже даты окончания.`);
       else if (!workdays(p.from, p.to).length) msgs.push(`${name} практика: в выбранном периоде нет рабочих дней.`);
     }
+    const hrs = Number(String(p.hours ?? '').replace(',', '.'));
+    if (p.hours !== '' && (!Number.isFinite(hrs) || hrs < 1)) {
+      msgs.push(`${name} практика: укажите корректный объём часов (не менее 1).`);
+    }
+    const wks = Number(String(p.weeks ?? '').replace(',', '.'));
+    if (p.weeks !== '' && (!Number.isFinite(wks) || wks < 1)) {
+      msgs.push(`${name} практика: укажите корректное количество недель (не менее 1).`);
+    }
   });
   const box = $('#validation');
   if (!box) return;
@@ -1443,10 +1497,165 @@ function updateValidation() {
 }
 
 
+function applyInlineEditState() {
+  const view = $('#doc-view');
+  if (view) view.classList.toggle('inline-edit', inlineEditEnabled);
+  const btn = $('#btn-inline-edit');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(inlineEditEnabled));
+    btn.textContent = inlineEditEnabled ? 'Правка: вкл.' : 'Правка: выкл.';
+    btn.title = inlineEditEnabled
+      ? 'Нажмите на подсвеченное поле документа, чтобы изменить его'
+      : 'Включите редактирование непосредственно в документе';
+  }
+}
+
+function cleanupInlineEditor(el) {
+  if (!el) return;
+  el.removeAttribute('contenteditable');
+  el.removeAttribute('data-editing');
+  el.classList.remove('is-editing');
+  if (activeEditor === el) activeEditor = null;
+}
+
+function normalizeInlineDate(value) {
+  if (iso(value)) return value;
+  const match = String(value).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (!match) return null;
+  const normalized = `${match[3]}-${pad2(match[2])}-${pad2(match[1])}`;
+  return iso(normalized) ? normalized : null;
+}
+
+function commitInlineEdit(el, shouldRender = true) {
+  if (!el || el.dataset.editing !== 'true') return;
+  const multiline = el.dataset.editMultiline === 'true';
+  let value = String(el.innerText ?? el.textContent ?? '').replace(/\r/g, '').trim();
+  if (!multiline) value = value.replace(/\n/g, ' ');
+  const type = el.dataset.editType || 'text';
+
+  if (type === 'date') {
+    if (value) {
+      const normalized = normalizeInlineDate(value);
+      if (!normalized) {
+        toast('Дата: используйте формат ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.');
+        cleanupInlineEditor(el);
+        if (shouldRender) render();
+        return;
+      }
+      value = normalized;
+    }
+  } else if (type === 'number') {
+    const numeric = Number(value.replace(',', '.'));
+    if (!value || !Number.isFinite(numeric) || numeric < 1) {
+      toast('Введите число не меньше 1.');
+      cleanupInlineEditor(el);
+      if (shouldRender) render();
+      return;
+    }
+    value = String(numeric);
+  }
+
+  const editIndex = el.dataset.editIndex;
+  if (editIndex !== undefined) {
+    const path = el.dataset.edit;
+    const lines = splitLines(getPath(state, path));
+    const index = Number(editIndex);
+    while (lines.length <= index) lines.push('');
+    lines[index] = value;
+    setPath(state, path, lines.filter(line => line.trim() !== '').join('\n'));
+  } else {
+    setPath(state, el.dataset.edit, value);
+  }
+  saveState();
+  syncForm(true);
+  updateValidation();
+  cleanupInlineEditor(el);
+  if (shouldRender) render();
+}
+
+function cancelInlineEdit(el) {
+  cleanupInlineEditor(el);
+  render();
+}
+
+function finishActiveEditor() {
+  if (activeEditor) commitInlineEdit(activeEditor);
+}
+
+function startInlineEdit(el) {
+  if (!inlineEditEnabled || !el || !el.dataset.edit) return;
+  if (activeEditor === el) return;
+  if (activeEditor) commitInlineEdit(activeEditor, false);
+  activeEditor = el;
+  el.dataset.editing = 'true';
+  el.classList.add('is-editing');
+  const multiline = el.dataset.editMultiline === 'true';
+  el.setAttribute('contenteditable', multiline ? 'plaintext-only' : 'true');
+  el.spellcheck = false;
+  el.textContent = el.dataset.editRaw ?? el.textContent;
+  el.focus();
+  const selection = window.getSelection();
+  if (selection) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+}
+
+function initInlineEdit() {
+  const view = $('#doc-view');
+  const toggle = $('#btn-inline-edit');
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      finishActiveEditor();
+      inlineEditEnabled = !inlineEditEnabled;
+      applyInlineEditState();
+    });
+  }
+  if (!view) return;
+
+  view.addEventListener('click', e => {
+    const el = e.target.closest('[data-edit]');
+    if (!el || !inlineEditEnabled || activeEditor === el) return;
+    e.preventDefault();
+    startInlineEdit(el);
+  });
+  view.addEventListener('keydown', e => {
+    const el = e.target.closest('[data-edit]');
+    if (!el || el !== activeEditor) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelInlineEdit(el);
+    } else if (e.key === 'Enter' && el.dataset.editMultiline !== 'true') {
+      e.preventDefault();
+      commitInlineEdit(el);
+    }
+  });
+  view.addEventListener('focusout', e => {
+    const el = e.target.closest('[data-edit]');
+    if (!el || el !== activeEditor) return;
+    if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+    setTimeout(() => {
+      if (activeEditor === el && !el.contains(document.activeElement)) commitInlineEdit(el);
+    }, 0);
+  });
+  view.addEventListener('paste', e => {
+    const el = e.target.closest('[data-edit]');
+    if (!el || el !== activeEditor) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, text);
+  });
+  applyInlineEditState();
+}
+
 function render() {
   const doc = DOCS[currentDoc];
   const view = $('#doc-view');
+  if (activeEditor) cleanupInlineEditor(activeEditor);
   view.innerHTML = doc.render();
+  applyInlineEditState();
   $('#doc-label').textContent = doc.label;
   const sheets = Array.from(view.querySelectorAll('.sheet'));
   const pages = sheets.length;
@@ -1467,6 +1676,7 @@ function scheduleRender() {
 
 function setDoc(id, updateTabs = true) {
   if (!DOCS[id]) return;
+  finishActiveEditor();
   currentDoc = id;
   if (updateTabs) {
     $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.doc === id));
@@ -1513,6 +1723,7 @@ function downloadFile(filename, content, type) {
 }
 
 function exportJSON() {
+  finishActiveEditor();
   const payload = {
     format: 'practika-pm11',
     version: 1,
@@ -1525,6 +1736,7 @@ function exportJSON() {
 }
 
 function exportHTML() {
+  finishActiveEditor();
   const doc = DOCS[currentDoc];
   const css = $('style').textContent;
   const html = `<!doctype html>\n<html lang="ru">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(doc.label)}</title>\n<style>${css}</style>\n</head>\n<body class="test-print">\n<div id="print-root">${doc.render()}</div>\n</body>\n</html>`;
@@ -1534,6 +1746,7 @@ function exportHTML() {
 
 function importJSON(file) {
   if (!file) return;
+  finishActiveEditor();
   const reader = new FileReader();
   reader.onload = () => {
     try {
@@ -1571,14 +1784,34 @@ function buildPrint(ids) {
   $('#print-root').innerHTML = ids.map(id => DOCS[id].render()).join('');
 }
 
+function requestPrint() {
+  if (window.practikaElectron && typeof window.practikaElectron.print === 'function') {
+    const res = window.practikaElectron.print();
+    if (res && typeof res.then === 'function') {
+      res.then(result => {
+        printAllFlag = false;
+        if (result && result.success === false && result.reason && result.reason !== 'cancelled') {
+          toast('Не удалось открыть печать. Скачайте файл и откройте его в браузере.');
+        }
+      }).catch(() => {
+        printAllFlag = false;
+        toast('Не удалось открыть печать. Скачайте файл и откройте его в браузере.');
+      });
+    }
+    return;
+  }
+  window.print();
+}
+
 function doPrint(all) {
+  finishActiveEditor();
   printAllFlag = !!all;
   buildPrint(printAllFlag ? ALL_DOCS : [currentDoc]);
   if (window.self !== window.top) {
     toast('Если диалог печати не открылся, скачайте файл и откройте его в браузере.');
   }
   setTimeout(() => {
-    try { window.print(); } catch (e) { toast('Не удалось открыть печать. Скачайте файл и откройте его в браузере.'); }
+    try { requestPrint(); } catch (e) { toast('Не удалось открыть печать. Скачайте файл и откройте его в браузере.'); }
   }, 80);
 }
 
@@ -1629,6 +1862,7 @@ function initPrint() {
 function initReset() {
   const btn = $('#btn-reset');
   btn.addEventListener('click', () => {
+    finishActiveEditor();
     if (!resetArmed) {
       resetArmed = true;
       btn.textContent = 'Нажмите ещё раз, чтобы сбросить';
@@ -1692,6 +1926,7 @@ function init() {
   initPanel();
   initHelp();
   initExport();
+  initInlineEdit();
   initParams();
   syncForm();
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.doc === currentDoc));
