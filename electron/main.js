@@ -83,7 +83,7 @@ function createWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 680,
-    title: 'Документы практики ПМ.11',
+    title: 'Документы практики',
     backgroundColor: '#e9edf1',
     show: false,
     ...(icon ? { icon } : {}),
@@ -154,7 +154,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   if (process.platform === 'win32') {
-    app.setAppUserModelId('ru.practika.pm11');
+    app.setAppUserModelId('ru.practika.docs');
   }
   buildMenu();
   createWindow();

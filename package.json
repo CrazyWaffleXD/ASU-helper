@@ -6,15 +6,16 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis portable"
+    "dist:portable": "electron-builder --win portable --x64",
+    "dist:win": "electron-builder --win portable nsis --x64"
   },
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "ru.practika.pm11",
-    "productName": "Документы практики ПМ.11",
+    "appId": "ru.practika.docs",
+    "productName": "Документы практики",
     "directories": {
       "output": "dist"
     },
@@ -26,8 +27,18 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "assets/icon.ico"
     },
@@ -37,10 +48,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "Practika-PM11-Setup-${version}.${ext}"
+      "artifactName": "Practika-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Practika-PM11-Portable-${version}.${ext}"
+      "artifactName": "Practika-Portable-${version}.${ext}",
+      "unpackDirName": "practika-docs"
     }
   }
 }

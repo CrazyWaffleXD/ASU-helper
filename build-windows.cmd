@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ==================================================
-echo   Сборка Windows EXE: Документы практики ПМ.11
+echo   Сборка Windows EXE: Документы практики
 echo ==================================================
 echo.
 
@@ -38,7 +38,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/2] Сборка установщика и portable-версии...
+echo [2/2] Сборка portable EXE и установщика...
+set CSC_IDENTITY_AUTO_DISCOVERY=false
 call npm run dist:win
 if errorlevel 1 (
   echo.
@@ -49,7 +50,7 @@ if errorlevel 1 (
 
 echo.
 echo Готово! Собранные файлы находятся в папке dist:
-echo   - Practika-PM11-Setup-1.0.0.exe
-echo   - Practika-PM11-Portable-1.0.0.exe
+echo   - Practika-Portable-1.0.0.exe  ^(один файл, работает на любом ПК без установки^)
+echo   - Practika-Setup-1.0.0.exe     ^(установщик с ярлыками^)
 echo.
 pause
