@@ -4,17 +4,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Документы практики ПМ.11 — конструктор</title>
+<title>Документы практики — конструктор</title>
 <style>/*__CSS__*/</style>
 </head>
 <body>
 <div id="app">
   <header class="topbar">
     <div class="brand">
-      <div class="logo">ПМ<span>11</span></div>
+      <div class="logo" id="brand-logo">ПМ<span id="brand-logo-num"></span></div>
       <div class="brand-text">
         <h1>Документы практики</h1>
-        <p>Конструктор бланков · 09.02.07 · печать A4</p>
+        <p id="brand-sub">Конструктор бланков · печать A4</p>
       </div>
     </div>
     <div class="actions">
@@ -49,64 +49,83 @@
           <div class="sec-body">
             <label class="fld"><span>ФИО студента</span><input type="text" data-bind="student.fio" placeholder="Фамилия Имя Отчество" autocomplete="off"></label>
             <div class="row2">
-              <label class="fld"><span>Пол</span><select data-bind="student.gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label>
-              <label class="fld"><span>Курс</span><input type="text" data-bind="student.course" inputmode="numeric" autocomplete="off"></label>
+              <label class="fld"><span>Пол</span><select data-bind="student.gender"><option value="">Не указан</option><option value="m">Мужской</option><option value="f">Женский</option></select></label>
+              <label class="fld"><span>Курс</span><input type="text" data-bind="student.course" placeholder="например, 2" inputmode="numeric" autocomplete="off"></label>
             </div>
-            <label class="fld"><span>Группа</span><input type="text" data-bind="student.group" autocomplete="off"></label>
-            <label class="fld"><span>Специальность</span><input type="text" data-bind="student.specialty" autocomplete="off"></label>
+            <label class="fld"><span>Группа</span><input type="text" data-bind="student.group" placeholder="например, Ф3.305с9-1" autocomplete="off"></label>
+            <label class="fld"><span>Специальность / направление</span><input type="text" data-bind="student.specialty" placeholder="например, 09.02.07 Информационные системы..." autocomplete="off"></label>
             <p class="hint">Пол влияет на окончания в характеристике и аттестационном листе.</p>
           </div>
         </details>
 
+        <details class="sec" open>
+          <summary><span class="num">02</span><span>Модуль (ПМ) и компетенции</span><span class="chev">⌄</span></summary>
+          <div class="sec-body">
+            <div class="row2">
+              <label class="fld"><span>Код модуля</span><input type="text" data-bind="module.code" placeholder="например, ПМ.01" autocomplete="off"></label>
+              <label class="fld"><span>Название модуля</span><input type="text" data-bind="module.name" placeholder="любое направление" autocomplete="off"></label>
+            </div>
+            <details class="sub">
+              <summary>Компетенции ОК и ПК (для аттестационного листа)</summary>
+              <label class="fld"><span>Общие компетенции (ОК) — одна строка на пункт</span><textarea data-bind="module.ok" rows="6" placeholder="ОК 1. ..."></textarea></label>
+              <label class="fld"><span>Профессиональные компетенции (ПК) — одна строка на пункт</span><textarea data-bind="module.pk" rows="5" placeholder="ПК 1.1. ..."></textarea></label>
+              <p class="hint">Уровень усвоения каждой компетенции можно отмечать кликом прямо в таблице аттестационного листа.</p>
+            </details>
+          </div>
+        </details>
+
         <details class="sec">
-          <summary><span class="num">02</span><span>Учебная практика</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">03</span><span>Учебная практика</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="row2">
               <label class="fld"><span>Период с</span><input type="date" data-bind="study.from"></label>
               <label class="fld"><span>по</span><input type="date" data-bind="study.to"></label>
             </div>
             <div class="row2">
-              <label class="fld"><span>Объём, часов</span><input type="number" data-bind="study.hours" min="1" step="1"></label>
-              <label class="fld"><span>Недель</span><input type="number" data-bind="study.weeks" min="1" step="1"></label>
+              <label class="fld"><span>Объём, часов</span><input type="number" data-bind="study.hours" min="1" step="1" placeholder="например, 72"></label>
+              <label class="fld"><span>Недель</span><input type="number" data-bind="study.weeks" min="1" step="1" placeholder="например, 2"></label>
             </div>
             <label class="fld"><span>Дата направления</span><input type="date" data-bind="study.issueDate"></label>
-            <label class="fld"><span>Организация</span><input type="text" data-bind="study.org" autocomplete="off"></label>
-            <label class="fld"><span>Адрес организации</span><input type="text" data-bind="study.address" autocomplete="off"></label>
+            <label class="fld"><span>Организация</span><input type="text" data-bind="study.org" placeholder="Наименование организации" autocomplete="off"></label>
+            <label class="fld"><span>Адрес организации</span><input type="text" data-bind="study.address" placeholder="Индекс, город, улица, дом" autocomplete="off"></label>
             <label class="fld"><span>Руководитель от организации</span><input type="text" data-bind="study.supervisor" placeholder="Фамилия И.О." autocomplete="off"></label>
             <label class="fld"><span>Должность руководителя</span><input type="text" data-bind="study.supervisorPost" placeholder="например, преподаватель" autocomplete="off"></label>
             <label class="fld"><span>Руководитель от филиала</span><input type="text" data-bind="study.collegeSupervisor" placeholder="Фамилия И.О." autocomplete="off"></label>
             <div class="row2">
-              <label class="fld"><span>Оценка</span><select data-bind="study.grade"><option>отлично</option><option>хорошо</option><option>удовлетворительно</option></select></label>
-              <label class="fld"><span>Уровень компетенций</span><select data-bind="study.level"><option>низкий</option><option>средний</option><option>высокий</option></select></label>
+              <label class="fld"><span>Оценка</span><select data-bind="study.grade"><option value="">Не указана</option><option>отлично</option><option>хорошо</option><option>удовлетворительно</option></select></label>
+              <label class="fld"><span>Уровень компетенций</span><select data-bind="study.level"><option value="">Не указан</option><option>низкий</option><option>средний</option><option>высокий</option></select></label>
             </div>
             <details class="sub">
-              <summary>Содержание дневника</summary>
-              <label class="fld"><span>Работы по дням — одна строка на день</span><textarea data-bind="study.works" rows="8"></textarea></label>
-              <label class="fld"><span>Индивидуальные задания — одна строка на пункт</span><textarea data-bind="study.tasks" rows="7"></textarea></label>
+              <summary>Содержание аттестационного листа и дневника</summary>
+              <label class="fld"><span>Виды и объём работ (аттестационный лист) — одна строка на пункт</span><textarea data-bind="study.attWorks" rows="5" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
+              <label class="fld"><span>Качество выполнения (аттестационный лист) — одна строка на пункт</span><textarea data-bind="study.attQuality" rows="4" placeholder="например, соответствует требованиям"></textarea></label>
+              <label class="fld"><span>Индивидуальные задания — одна строка на пункт</span><textarea data-bind="study.tasks" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
+              <label class="fld"><span>Отметки о выполнении заданий — одна строка на пункт</span><textarea data-bind="study.taskMarks" rows="4" placeholder="например, выполнено"></textarea></label>
+              <label class="fld"><span>Работы по дням (дневник) — одна строка на день</span><textarea data-bind="study.works" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
             </details>
           </div>
         </details>
 
-        <details class="sec" open>
-          <summary><span class="num">03</span><span>Производственная практика</span><span class="chev">⌄</span></summary>
+        <details class="sec">
+          <summary><span class="num">04</span><span>Производственная практика</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="row2">
               <label class="fld"><span>Период с</span><input type="date" data-bind="prod.from"></label>
               <label class="fld"><span>по</span><input type="date" data-bind="prod.to"></label>
             </div>
             <div class="row2">
-              <label class="fld"><span>Объём, часов</span><input type="number" data-bind="prod.hours" min="1" step="1"></label>
-              <label class="fld"><span>Недель</span><input type="number" data-bind="prod.weeks" min="1" step="1"></label>
+              <label class="fld"><span>Объём, часов</span><input type="number" data-bind="prod.hours" min="1" step="1" placeholder="например, 72"></label>
+              <label class="fld"><span>Недель</span><input type="number" data-bind="prod.weeks" min="1" step="1" placeholder="например, 2"></label>
             </div>
             <label class="fld"><span>Дата направления</span><input type="date" data-bind="prod.issueDate"></label>
-            <label class="fld"><span>Организация</span><input type="text" data-bind="prod.org" autocomplete="off"></label>
-            <label class="fld"><span>Адрес организации</span><input type="text" data-bind="prod.address" autocomplete="off"></label>
+            <label class="fld"><span>Организация</span><input type="text" data-bind="prod.org" placeholder="Наименование организации" autocomplete="off"></label>
+            <label class="fld"><span>Адрес организации</span><input type="text" data-bind="prod.address" placeholder="Индекс, город, улица, дом" autocomplete="off"></label>
             <label class="fld"><span>Руководитель от организации</span><input type="text" data-bind="prod.supervisor" placeholder="Фамилия И.О." autocomplete="off"></label>
-            <label class="fld"><span>Должность руководителя</span><input type="text" data-bind="prod.supervisorPost" placeholder="например, инженер-программист" autocomplete="off"></label>
+            <label class="fld"><span>Должность руководителя</span><input type="text" data-bind="prod.supervisorPost" placeholder="например, мастер / бухгалтер / инженер" autocomplete="off"></label>
             <label class="fld"><span>Руководитель от филиала</span><input type="text" data-bind="prod.collegeSupervisor" placeholder="Фамилия И.О." autocomplete="off"></label>
             <div class="row2">
-              <label class="fld"><span>Оценка</span><select data-bind="prod.grade"><option>отлично</option><option>хорошо</option><option>удовлетворительно</option></select></label>
-              <label class="fld"><span>Уровень компетенций</span><select data-bind="prod.level"><option>низкий</option><option>средний</option><option>высокий</option></select></label>
+              <label class="fld"><span>Оценка</span><select data-bind="prod.grade"><option value="">Не указана</option><option>отлично</option><option>хорошо</option><option>удовлетворительно</option></select></label>
+              <label class="fld"><span>Уровень компетенций</span><select data-bind="prod.level"><option value="">Не указан</option><option>низкий</option><option>средний</option><option>высокий</option></select></label>
             </div>
             <details class="sub">
               <summary>Подписант договора и содержание дневника</summary>
@@ -116,14 +135,17 @@
                 <label class="fld"><span>Основание</span><input type="text" data-bind="prod.basis" placeholder="Устава" autocomplete="off"></label>
               </div>
               <label class="fld"><span>Банковские реквизиты организации</span><textarea data-bind="prod.bank" rows="2" placeholder="Необязательно"></textarea></label>
-              <label class="fld"><span>Работы по дням — одна строка на день</span><textarea data-bind="prod.works" rows="9"></textarea></label>
-              <label class="fld"><span>Индивидуальные задания — одна строка на пункт</span><textarea data-bind="prod.tasks" rows="8"></textarea></label>
+              <label class="fld"><span>Виды и объём работ (аттестационный лист) — одна строка на пункт</span><textarea data-bind="prod.attWorks" rows="5" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
+              <label class="fld"><span>Качество выполнения (аттестационный лист) — одна строка на пункт</span><textarea data-bind="prod.attQuality" rows="4" placeholder="например, соответствует требованиям"></textarea></label>
+              <label class="fld"><span>Индивидуальные задания — одна строка на пункт</span><textarea data-bind="prod.tasks" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
+              <label class="fld"><span>Отметки о выполнении заданий — одна строка на пункт</span><textarea data-bind="prod.taskMarks" rows="4" placeholder="например, выполнено"></textarea></label>
+              <label class="fld"><span>Работы по дням (дневник) — одна строка на день</span><textarea data-bind="prod.works" rows="6" placeholder="Оставьте пустым для чистого бланка"></textarea></label>
             </details>
           </div>
         </details>
 
         <details class="sec">
-          <summary><span class="num">04</span><span>Договор</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">05</span><span>Договор</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="row2">
               <label class="fld"><span>№ договора</span><input type="text" data-bind="contract.number" placeholder="например, 12/2026" autocomplete="off"></label>
@@ -134,25 +156,26 @@
         </details>
 
         <details class="sec">
-          <summary><span class="num">05</span><span>Рекомендации</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">06</span><span>Рекомендации</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
-            <label class="fld"><span>Рекомендации руководителя практики</span><textarea data-bind="diary.recommendations" rows="5"></textarea></label>
+            <label class="fld"><span>Рекомендации руководителя практики</span><textarea data-bind="diary.recommendations" rows="5" placeholder="Оставьте пустым или введите текст рекомендаций"></textarea></label>
             <label class="check"><input type="checkbox" data-bind="diary.recsHandwrite"><span>Как в образце — пустые строки, заполнять от руки</span></label>
             <p class="hint">Отдельная страница «Рекомендации» есть на вкладках документов и печатается вместе с комплектом.</p>
           </div>
         </details>
 
         <details class="sec">
-          <summary><span class="num">06</span><span>Характеристика</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">07</span><span>Характеристика</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
-            <label class="fld"><span>Дополнительный абзац — необязательно</span><textarea data-bind="characteristic.extra" rows="4" placeholder="Например, участие в проектах или общественной работе"></textarea></label>
+            <label class="fld"><span>Освоенные навыки и виды работ</span><textarea data-bind="characteristic.skills" rows="4" placeholder="Например: В ходе практики освоил(а) ведение первичной документации, анализ данных..."></textarea></label>
+            <label class="fld"><span>Дополнительный абзац — необязательно</span><textarea data-bind="characteristic.extra" rows="3" placeholder="Например, участие в проектах или общественной работе"></textarea></label>
             <label class="check"><input type="checkbox" data-bind="characteristic.hint"><span>Показывать пояснительную строку как в бланке</span></label>
             <label class="check"><input type="checkbox" data-bind="characteristic.handwrite"><span>Как в образце — пустые строки, заполнять от руки</span></label>
           </div>
         </details>
 
         <details class="sec">
-          <summary><span class="num">07</span><span>Экспорт и резервная копия</span><span class="chev">⌄</span></summary>
+          <summary><span class="num">08</span><span>Экспорт и резервная копия</span><span class="chev">⌄</span></summary>
           <div class="sec-body">
             <div class="export-actions">
               <button id="btn-export-json" class="btn ghost" type="button">Скачать JSON</button>
@@ -167,7 +190,7 @@
       </div>
 
       <div class="panel-foot">
-        <button id="btn-reset" class="link-danger" type="button">Сбросить данные</button>
+        <button id="btn-reset" class="link-danger" type="button">Очистить все поля</button>
         <span class="save-note">Сохраняется в браузере</span>
       </div>
     </aside>
@@ -194,7 +217,7 @@
       </div>
 
       <div class="preview-bar">
-        <div class="pv-left"><b id="doc-label">Направление · производственная</b><span class="pill" id="page-count">2 стр.</span></div>
+        <div class="pv-left"><b id="doc-label">Направление · производственная</b><span class="pill" id="page-count">1 стр.</span></div>
         <div class="pv-right">
           <button class="fit inline-edit-toggle" id="btn-inline-edit" type="button" aria-pressed="true" title="Нажмите на подсвеченное поле документа, чтобы изменить его">Правка: вкл.</button>
           <button class="zb" id="zoom-out" type="button" aria-label="Уменьшить">−</button>
@@ -219,15 +242,14 @@
       </div>
       <div class="modal-body">
         <ol>
-          <li>Заполните данные слева или нажмите на подсвеченное поле непосредственно в документе: Enter сохраняет одиночное поле, Escape отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
-          <li>Выберите нужный документ на вкладках сверху (направление, аттестационный лист, дневник, характеристика, рекомендации, договор).</li>
-          <li>Нажмите «Печать». Формат A4 и поля уже настроены.</li>
+          <li>Заполните данные слева (включая код и название профессионального модуля, например <code>ПМ.01</code>, и компетенции ОК/ПК) или нажмите на любое подсвеченное поле / ячейку таблицы прямо в документе.</li>
+          <li><b>Enter</b> сохраняет одиночное поле, <b>Escape</b> отменяет правку. Для дат подходят форматы <code>ГГГГ-ММ-ДД</code> и <code>ДД.ММ.ГГГГ</code>.</li>
+          <li>В аттестационном листе можно редактировать виды и качество работ, формулировки компетенций ОК/ПК и отмечать уровень усвоения кликом по ячейке.</li>
+          <li>В дневнике редактируются все строки инструктажа по технике безопасности, индивидуальных заданий, отметок о выполнении и ежедневных записей.</li>
+          <li>Нажмите «Печать». Формат A4 и поля уже настроены. Подсветка и подсказки в печать не попадают.</li>
           <li>В разделе «Экспорт и резервная копия» можно сохранить данные в JSON, загрузить копию или скачать текущий документ в HTML.</li>
-          <li>В диалоге печати отключите колонтитулы и выберите масштаб 100 % или «По размеру страницы».</li>
-          <li>Если характеристику или рекомендации нужно заполнять от руки — отметьте «Как в образце — пустые строки».</li>
-          <li>Поставьте подписи и печати на распечатанных листах.</li>
         </ol>
-        <p class="hint">Данные сохраняются в этом браузере. Кнопка «Сбросить данные» возвращает пример. Если печать не открывается в предпросмотре, скачайте файл и откройте его в браузере.</p>
+        <p class="hint">Изначально все бланки пустые и подходят для любой специальности, курса и модуля. Кнопка «Очистить все поля» сбрасывает данные обратно к пустому шаблону.</p>
       </div>
       <div class="modal-foot"><button class="btn primary" type="button" data-close>Понятно</button></div>
     </div>
