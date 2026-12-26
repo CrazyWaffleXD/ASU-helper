@@ -1,0 +1,46 @@
+{
+  "name": "practika-pm11",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows desktop version of the practice documents constructor",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ru.practika.pm11",
+    "productName": "Документы практики ПМ.11",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "electron/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "Practika-PM11-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Practika-PM11-Portable-${version}.${ext}"
+    }
+  }
+}
