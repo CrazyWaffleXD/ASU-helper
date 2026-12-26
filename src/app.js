@@ -11,6 +11,18 @@ const DEFAULT_SAFETY = [
   { type: 'Повторный инструктаж, связанный с переменой рабочего места', date: '', who: '' }
 ];
 
+const OK = [
+  'ОК 1. Выбирать способы решения задач профессиональной деятельности применительно к различным контекстам',
+  'ОК 2. Использовать современные средства поиска, анализа и интерпретации информации и информационных технологий для выполнения задач профессиональной деятельности',
+  'ОК 3. Планировать и реализовывать собственное профессиональное и личностное развитие, предпринимательскую деятельность в профессиональной сфере, использовать знания по правовой и финансовой грамотности в различных жизненных ситуациях',
+  'ОК 4. Эффективно взаимодействовать и работать в коллективе и команде',
+  'ОК 5. Осуществлять устную и письменную коммуникацию на государственном языке Российской Федерации с учетом особенностей социального и культурного контекста',
+  'ОК 6. Проявлять гражданско-патриотическую позицию, демонстрировать осознанное поведение на основе традиционных российских духовно-нравственных ценностей, в том числе с учетом гармонизации межнациональных отношений, применять стандарты антикоррупционного поведения',
+  'ОК 7. Содействовать сохранению окружающей среды, ресурсосбережению, применять знания об изменении климата, принципы бережливого производства, эффективно действовать в чрезвычайных ситуациях',
+  'ОК 8. Использовать средства физической культуры для сохранения и укрепления здоровья в процессе профессиональной деятельности и поддержания необходимого уровня физической подготовленности',
+  'ОК 9. Пользоваться профессиональной документацией на государственном и иностранном языках'
+];
+
 const DEFAULT = {
   student: {
     fio: '',
@@ -22,7 +34,6 @@ const DEFAULT = {
   module: {
     code: '',
     name: '',
-    ok: '',
     pk: ''
   },
   study: {
@@ -43,6 +54,7 @@ const DEFAULT = {
     attWorks: '',
     attQuality: '',
     safety: DEFAULT_SAFETY,
+    ts: {},
     entryDates: '',
     academicYear: '',
     works: '',
@@ -67,6 +79,7 @@ const DEFAULT = {
     attWorks: '',
     attQuality: '',
     safety: DEFAULT_SAFETY,
+    ts: {},
     entryDates: '',
     academicYear: '',
     director: '',
@@ -129,6 +142,7 @@ function normalizeState(s) {
     if (!isObj(p)) return;
     if (!isObj(p.okLevels)) p.okLevels = {};
     if (!isObj(p.pkLevels)) p.pkLevels = {};
+    if (!isObj(p.ts)) p.ts = {};
     const baseSafety = clone(DEFAULT_SAFETY);
     if (Array.isArray(p.safety) && p.safety.length) {
       p.safety = p.safety.slice(0, Math.max(3, p.safety.length)).map((row, idx) => ({
@@ -206,6 +220,10 @@ function dShortObj(dt) {
   return `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()}`;
 }
 
+function isoObj(dt) {
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+}
+
 function dLong(s, genitiveYear = false) {
   const dt = iso(s);
   if (!dt) return '«___» ____________ 20__ г.';
@@ -214,6 +232,7 @@ function dLong(s, genitiveYear = false) {
 
 function plural(n, one, few, many) {
   n = Math.abs(Number(n)) || 0;
+  if (!Number.isInteger(n)) return few;
   const n10 = n % 10, n100 = n % 100;
   if (n10 === 1 && n100 !== 11) return one;
   if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
@@ -470,12 +489,9 @@ function renderAttestation(key) {
     return `<tr><td${editAttrs(`${key}.attWorks`, wTrim, 'text', false, i, true)}>${wDisplay}</td><td${editAttrs(`${key}.attQuality`, qTrim, 'text', false, i, true)}>${esc(qTrim)}</td></tr>`;
   }).join('');
 
-  const okLines = getRawLines(state.module.ok);
-  const okCount = Math.max(9, okLines.length);
-  const okAll = Array.from({ length: okCount }, (_, i) => {
-    const t = (okLines[i] || '').trim();
-    return `<tr><td class="comp-name"${editAttrs('module.ok', t, 'text', false, i, true)}>${esc(t)}</td>${levelCells(p.level, `${key}.okLevels`, i, p.okLevels)}</tr>`;
-  });
+  const okAll = OK.map((t, i) =>
+    `<tr><td class="comp-name">${esc(t)}</td>${levelCells(p.level, `${key}.okLevels`, i, p.okLevels)}</tr>`
+  );
   const okRows = okAll.slice(0, 5).join('');
   const okRowsCont = okAll.slice(5).join('');
 
@@ -511,7 +527,7 @@ function renderAttestation(key) {
     </table>
     <div class="tbl-title">В ходе практики освоены общие компетенции</div>
     <table class="t comp">
-      <thead><tr><th class="comp-name">Компетенция</th><th class="lvl-h" colspan="3">Уровень усвоения компетенции</th></tr></thead>
+      <thead><tr><th class="comp-name">Компетенция</th><th class="lvl-h" colspan="3">Уровень усвоения компетенций</th></tr></thead>
       <tbody>${okRows}</tbody>
     </table>
   </section>
@@ -522,7 +538,7 @@ function renderAttestation(key) {
     </table>
     <div class="tbl-title">В ходе практики освоены профессиональные компетенции</div>
     <table class="t comp">
-      <thead><tr><th class="comp-name">Компетенция</th><th class="lvl-h" colspan="3">Уровень усвоения компетенции</th></tr></thead>
+      <thead><tr><th class="comp-name">Компетенция</th><th class="lvl-h" colspan="3">Уровень усвоения компетенций</th></tr></thead>
       <tbody>${pkRows}</tbody>
     </table>
     <div class="att-result">
@@ -802,27 +818,68 @@ function diaryIntroSheets(key) {
 function diaryTimesheetSheets(key) {
   const p = state[key];
   const days = workdays(p.from, p.to);
-  const hours = spreadHours(p.hours, days.length);
-  const rows = days.map((d, i) => ({ date: d, hours: hours[i] }));
-  const total = rows.length ? Math.round(rows.reduce((s, r) => s + Number(r.hours || 0), 0) * 10) / 10 : 0;
+  const autoHours = spreadHours(p.hours, days.length);
+  const autoRows = days.map((d, i) => ({ date: d, hours: autoHours[i] }));
+  const tsMap = isObj(p.ts) ? p.ts : {};
+  const manualIndices = Object.keys(tsMap).map(Number).filter(n => Number.isInteger(n) && n >= 0);
+  const maxManualIdx = manualIndices.length ? Math.max(...manualIndices) : -1;
+
   const PER = 19;
   const perPage = PER * 2;
-  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+  const rowCount = Math.max(autoRows.length, maxManualIdx + 1);
+  const pageCount = Math.max(1, Math.ceil(rowCount / perPage));
   const out = [];
 
+  function cellFor(idx) {
+    const auto = autoRows[idx];
+    const ov = isObj(tsMap[idx]) ? tsMap[idx] : {};
+    const hasOvDate = Object.prototype.hasOwnProperty.call(ov, 'date');
+    const hasOvHours = Object.prototype.hasOwnProperty.call(ov, 'hours');
+    const dateRaw = hasOvDate ? String(ov.date ?? '') : (auto ? isoObj(auto.date) : '');
+    const dateDisp = hasOvDate ? (dShortBlank(dateRaw) || esc(dateRaw)) : (auto ? dShortObj(auto.date) : '');
+    const hoursRaw = hasOvHours ? String(ov.hours ?? '') : (auto && auto.hours !== '' ? String(auto.hours) : '');
+    const hoursDisp = hoursRaw !== '' ? esc(numRu(hoursRaw)) : '';
+    return { idx, dateRaw, dateDisp, hoursRaw, hoursDisp };
+  }
+
+  let total = 0;
+  let hasAnyHours = false;
+  for (let i = 0; i < pageCount * perPage; i++) {
+    const c = cellFor(i);
+    if (c.hoursRaw !== '') {
+      const n = Number(String(c.hoursRaw).replace(',', '.'));
+      if (Number.isFinite(n)) {
+        total += n;
+        hasAnyHours = true;
+      }
+    }
+  }
+  total = Math.round(total * 10) / 10;
+
   for (let pg = 0; pg < pageCount; pg++) {
-    const slice = rows.slice(pg * perPage, (pg + 1) * perPage);
+    const base = pg * perPage;
     const body = Array.from({ length: PER }, (_, i) => {
-      const L = slice[i * 2];
-      const R = slice[i * 2 + 1];
+      const L = cellFor(base + i * 2);
+      const R = cellFor(base + i * 2 + 1);
       return `<tr>` +
-        `<td>${L ? dShortObj(L.date) : ''}</td><td>${L ? numRu(L.hours) : ''}</td><td></td>` +
-        `<td>${R ? dShortObj(R.date) : ''}</td><td>${R ? numRu(R.hours) : ''}</td><td></td>` +
+        `<td${editAttrs(`${key}.ts.${L.idx}.date`, L.dateRaw, 'date')}>${L.dateDisp}</td>` +
+        `<td${editAttrs(`${key}.ts.${L.idx}.hours`, L.hoursRaw, 'hours')}>${L.hoursDisp}</td>` +
+        `<td></td>` +
+        `<td${editAttrs(`${key}.ts.${R.idx}.date`, R.dateRaw, 'date')}>${R.dateDisp}</td>` +
+        `<td${editAttrs(`${key}.ts.${R.idx}.hours`, R.hoursRaw, 'hours')}>${R.hoursDisp}</td>` +
+        `<td></td>` +
         `</tr>`;
     }).join('');
-    const totalHtml = rows.length && p.hours
-      ? `Итого отработано: ${numRu(total)} ${plural(total, 'час', 'часа', 'часов')} (объём практики — ${esc(p.hours)} ${plural(p.hours, 'час', 'часа', 'часов')}).`
-      : 'Итого отработано: ________ часов.';
+    let totalHtml;
+    if (hasAnyHours) {
+      totalHtml = `Итого отработано: ${numRu(total)} ${plural(total, 'час', 'часа', 'часов')}`;
+      if (p.hours) {
+        totalHtml += ` (объём практики — ${esc(p.hours)} ${plural(p.hours, 'час', 'часа', 'часов')})`;
+      }
+      totalHtml += '.';
+    } else {
+      totalHtml = 'Итого отработано: ________ часов.';
+    }
     out.push(`<section class="sheet">
       <div class="tbl-title" style="margin-top:0">${pg === 0 ? 'ТАБЕЛЬ УЧЁТА ПРАКТИКИ СТУДЕНТА' : 'ПРОДОЛЖЕНИЕ ТАБЕЛЯ УЧЁТА ПРАКТИКИ'}</div>
       <table class="t timesheet2">
@@ -1032,6 +1089,17 @@ function commitInlineEdit(el, shouldRender = true) {
         return;
       }
       value = String(numeric);
+    }
+  } else if (type === 'hours') {
+    if (value) {
+      const numeric = Number(value.replace(',', '.'));
+      if (!Number.isFinite(numeric) || numeric <= 0) {
+        toast('Введите положительное число часов.');
+        cleanupInlineEditor(el);
+        if (shouldRender) render();
+        return;
+      }
+      value = String(Math.round(numeric * 100) / 100);
     }
   }
 
