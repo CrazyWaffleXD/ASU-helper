@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, session, shell } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -11,6 +11,8 @@ const GITHUB_REPO = 'CrazyWaffleXD/ASU-helper';
 const RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 const ALLOWED_DOWNLOAD_HOSTS = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
+const MAX_EXE_BYTES = 300 * 1024 * 1024;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -76,8 +78,23 @@ function compareVersions(a, b) {
   return 0;
 }
 
+function isAllowedApiHost(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    return u.protocol === 'https:' && u.hostname.toLowerCase() === 'api.github.com';
+  } catch {
+    return false;
+  }
+}
+
 function fetchJson(url, redirectsLeft = 3) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      fn(arg);
+    };
     const req = https.get(
       url,
       {
@@ -91,40 +108,41 @@ function fetchJson(url, redirectsLeft = 3) {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirectsLeft > 0) {
           res.resume();
           const next = new URL(res.headers.location, url).href;
-          if (!isAllowedGithubHost(next) && !next.startsWith('https://api.github.com/')) {
-            reject(new Error('Disallowed redirect host'));
+          if (!isAllowedGithubHost(next) && !isAllowedApiHost(next)) {
+            done(reject, new Error('Disallowed redirect host'));
             return;
           }
-          fetchJson(next, redirectsLeft - 1).then(resolve, reject);
+          fetchJson(next, redirectsLeft - 1).then(v => done(resolve, v), e => done(reject, e));
           return;
         }
         let data = '';
         res.setEncoding('utf8');
         res.on('data', chunk => {
           data += chunk;
-          if (data.length > 2 * 1024 * 1024) {
+          if (data.length > MAX_JSON_BYTES) {
             req.destroy(new Error('Response too large'));
           }
         });
         res.on('end', () => {
+          if (settled) return;
           if (res.statusCode === 404) {
-            resolve({ __notFound: true });
+            done(resolve, { __notFound: true });
             return;
           }
           if (res.statusCode < 200 || res.statusCode >= 300) {
-            reject(new Error(`HTTP ${res.statusCode}`));
+            done(reject, new Error(`HTTP ${res.statusCode}`));
             return;
           }
           try {
-            resolve(JSON.parse(data));
+            done(resolve, JSON.parse(data));
           } catch (err) {
-            reject(err);
+            done(reject, err);
           }
         });
       }
     );
     req.on('timeout', () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
+    req.on('error', err => done(reject, err));
   });
 }
 
@@ -179,6 +197,10 @@ function downloadFileWithProgress(url, destPath, onProgress, redirectsLeft = 5) 
 
         res.on('data', chunk => {
           received += chunk.length;
+          if (received > MAX_EXE_BYTES) {
+            req.destroy(new Error('Размер файла превышает допустимый лимит'));
+            return;
+          }
           const now = Date.now();
           if (now - lastSent > 120 || (total && received >= total)) {
             lastSent = now;
@@ -238,12 +260,13 @@ function launchPortableReplacer(newExePath, targetExePath) {
     ':waitloop',
     'set /a TRIES+=1',
     'timeout /t 1 /nobreak >nul',
-    'move /y "%SRC%" "%DST%" >nul 2>nul',
+    'copy /y "%SRC%" "%DST%" >nul 2>nul',
     'if errorlevel 1 (',
     '  if %TRIES% LSS 30 goto waitloop',
     '  start "" "%SRC%"',
     '  goto done',
     ')',
+    'del /f /q "%SRC%" >nul 2>nul',
     'start "" "%DST%"',
     ':done',
     '(goto) 2>nul & del "%~f0"',
@@ -269,7 +292,7 @@ function buildMenu() {
           accelerator: 'CmdOrCtrl+P',
           click: () => {
             if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.executeJavaScript('document.getElementById("btn-print")?.click()').catch(() => {});
+              mainWindow.webContents.send('practika:trigger-print', false);
             }
           }
         },
@@ -278,7 +301,7 @@ function buildMenu() {
           accelerator: 'CmdOrCtrl+Shift+P',
           click: () => {
             if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.executeJavaScript('document.getElementById("btn-print-all")?.click()').catch(() => {});
+              mainWindow.webContents.send('practika:trigger-print', true);
             }
           }
         },
@@ -436,6 +459,7 @@ ipcMain.handle('practika:download-update', async (event, assetUrl) => {
     return { success: false, error: 'Недопустимая ссылка для загрузки обновления.' };
   }
   updateInProgress = true;
+  let quittingForUpdate = false;
   const sender = event.sender;
   try {
     const portableExe = getPortableExePath();
@@ -451,6 +475,7 @@ ipcMain.handle('practika:download-update', async (event, assetUrl) => {
     });
 
     if (process.platform === 'win32' && portableExe) {
+      quittingForUpdate = true;
       launchPortableReplacer(destPath, portableExe);
       setTimeout(() => app.quit(), 400);
       return { success: true, mode: 'portable', path: destPath };
@@ -460,12 +485,13 @@ ipcMain.handle('practika:download-update', async (event, assetUrl) => {
     if (openErr) {
       return { success: false, error: `Не удалось запустить файл обновления: ${openErr}` };
     }
+    quittingForUpdate = true;
     setTimeout(() => app.quit(), 600);
     return { success: true, mode: 'installer', path: destPath };
   } catch (err) {
     return { success: false, error: String((err && err.message) || err) };
   } finally {
-    updateInProgress = false;
+    if (!quittingForUpdate) updateInProgress = false;
   }
 });
 
@@ -509,6 +535,7 @@ app.whenReady().then(() => {
   if (process.platform === 'win32') {
     app.setAppUserModelId('ru.practika.docs');
   }
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   buildMenu();
   createWindow();
 
