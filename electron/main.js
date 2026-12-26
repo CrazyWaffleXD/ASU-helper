@@ -146,6 +146,169 @@ function fetchJson(url, redirectsLeft = 3) {
   });
 }
 
+function fetchLatestTagFromRedirect() {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      fn(arg);
+    };
+    const req = https.request(
+      `${RELEASES_PAGE_URL}/latest`,
+      {
+        method: 'HEAD',
+        headers: { 'User-Agent': `ASU-helper-Practika/${app.getVersion()}` },
+        timeout: 12000
+      },
+      res => {
+        res.resume();
+        const status = res.statusCode || 0;
+        const loc = res.headers.location || '';
+        if ([301, 302, 303, 307, 308].includes(status) && loc) {
+          const full = new URL(loc, RELEASES_PAGE_URL).href;
+          const m = full.match(/\/releases\/tag\/([^/?#]+)/i);
+          if (m && m[1]) {
+            done(resolve, { tag: decodeURIComponent(m[1]), releaseUrl: isAllowedRepoPage(full) ? full : `${RELEASES_PAGE_URL}/latest` });
+            return;
+          }
+          if (/\/releases\/?$/i.test(full)) {
+            done(resolve, { __notFound: true });
+            return;
+          }
+        }
+        if (status === 404) {
+          done(resolve, { __notFound: true });
+          return;
+        }
+        done(reject, new Error(`HTTP ${status}`));
+      }
+    );
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', err => done(reject, err));
+    req.end();
+  });
+}
+
+function fetchText(url) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      fn(arg);
+    };
+    if (!isAllowedRepoPage(url)) {
+      done(reject, new Error('Disallowed host'));
+      return;
+    }
+    const req = https.get(
+      url,
+      {
+        headers: { 'User-Agent': `ASU-helper-Practika/${app.getVersion()}`, Accept: 'text/html' },
+        timeout: 12000
+      },
+      res => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => {
+          data += chunk;
+          if (data.length > MAX_JSON_BYTES) req.destroy(new Error('Response too large'));
+        });
+        res.on('end', () => {
+          if (settled) return;
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            done(reject, new Error(`HTTP ${res.statusCode}`));
+            return;
+          }
+          done(resolve, data);
+        });
+      }
+    );
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', err => done(reject, err));
+  });
+}
+
+function parseExpandedAssetsHtml(html, tag) {
+  const escapedTag = String(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`/${GITHUB_REPO}/releases/download/${escapedTag}/([^"'\\s<>]+\\.exe)`, 'gi');
+  const seen = new Set();
+  const assets = [];
+  let m;
+  while ((m = re.exec(String(html || ''))) !== null) {
+    const rawName = m[1];
+    if (seen.has(rawName)) continue;
+    seen.add(rawName);
+    let name = rawName;
+    try { name = decodeURIComponent(rawName); } catch {}
+    assets.push({
+      name,
+      size: 0,
+      browser_download_url: `https://github.com/${GITHUB_REPO}/releases/download/${encodeURIComponent(tag)}/${rawName}`
+    });
+  }
+  return assets;
+}
+
+async function checkUpdateViaWeb(currentVersion, isPortable) {
+  const info = await fetchLatestTagFromRedirect();
+  if (!info || info.__notFound) {
+    return {
+      status: 'no-releases',
+      currentVersion,
+      isPortable,
+      releaseUrl: RELEASES_PAGE_URL
+    };
+  }
+  const latestTag = String(info.tag || '').trim();
+  const latestVersion = latestTag.replace(/^v/i, '');
+  const releaseUrl = info.releaseUrl || `${RELEASES_PAGE_URL}/tag/${encodeURIComponent(latestTag)}`;
+  const hasUpdate = Boolean(latestVersion && compareVersions(latestVersion, currentVersion) > 0);
+  let assets = [];
+  try {
+    const html = await fetchText(`${RELEASES_PAGE_URL}/expanded_assets/${encodeURIComponent(latestTag)}`);
+    assets = parseExpandedAssetsHtml(html, latestTag);
+  } catch {
+    if (latestVersion) {
+      const expected = isPortable ? `Practika-Portable-${latestVersion}.exe` : `Practika-Setup-${latestVersion}.exe`;
+      assets = [{
+        name: expected,
+        size: 0,
+        browser_download_url: `https://github.com/${GITHUB_REPO}/releases/download/${encodeURIComponent(latestTag)}/${expected}`
+      }];
+    }
+  }
+  const asset = pickExeAsset(assets, isPortable);
+  return {
+    status: hasUpdate ? 'update-available' : 'up-to-date',
+    currentVersion,
+    latestVersion: latestVersion || currentVersion,
+    releaseName: `Документы практики ${latestTag}`,
+    notes: '',
+    releaseUrl,
+    isPortable,
+    asset: asset
+      ? {
+          name: asset.name,
+          size: Number(asset.size) || 0,
+          url: asset.browser_download_url
+        }
+      : null
+  };
+}
+
+function formatUpdateError(err) {
+  const msg = String((err && err.message) || err);
+  if (/HTTP 403|HTTP 429/i.test(msg)) {
+    return 'GitHub временно ограничил число запросов. Попробуйте позже или откройте релиз вручную.';
+  }
+  if (/timeout/i.test(msg)) {
+    return 'Превышено время ожидания ответа от GitHub.';
+  }
+  return msg;
+}
+
 function pickExeAsset(assets, isPortable) {
   if (!Array.isArray(assets)) return null;
   const exes = assets.filter(a =>
@@ -440,14 +603,18 @@ ipcMain.handle('practika:check-update', async () => {
           }
         : null
     };
-  } catch (err) {
-    return {
-      status: 'error',
-      currentVersion,
-      isPortable,
-      releaseUrl: RELEASES_PAGE_URL,
-      error: String((err && err.message) || err)
-    };
+  } catch (apiErr) {
+    try {
+      return await checkUpdateViaWeb(currentVersion, isPortable);
+    } catch (webErr) {
+      return {
+        status: 'error',
+        currentVersion,
+        isPortable,
+        releaseUrl: RELEASES_PAGE_URL,
+        error: formatUpdateError(webErr || apiErr)
+      };
+    }
   }
 });
 
